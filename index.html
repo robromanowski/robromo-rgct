@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rio Grande Cutthroat Trout — Range-Wide Population Explorer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #e9efe8; --card: #ffffff; --card-2: #f3f5f1; --ink: #131610; --border: #131610;
+    --muted: #565d51; --line: #cbd2c5; --accent: #e5352b; --water: #148fb5; --sun: #ffce3a;
+    --hl: #fff0a8; --good: #1f9d57; --warn: #ef9d18; --bad: #e5352b;
+    --hard: 6px 6px 0 var(--border); --hard-sm: 3px 3px 0 var(--border);
+    --sans: "Helvetica Neue", Helvetica, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: "Cascadia Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 0 20px 72px; }
+
+  header.masthead { background: var(--card); border-bottom: 4px solid var(--border); }
+  .mast-inner { max-width: 1400px; margin: 0 auto; padding: 22px 20px 24px; }
+  .eyebrow { display: inline-block; background: var(--accent); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; padding: 5px 11px; border: 2.5px solid var(--border); box-shadow: var(--hard-sm); }
+  h1 { font-weight: 900; letter-spacing: -.015em; line-height: 1.02; font-size: clamp(22px, 3.2vw, 34px); margin: 14px 0 8px; text-transform: uppercase; max-width: 34ch; }
+  h1 .em { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 15px; font-weight: 600; max-width: 64ch; }
+  .sub .cite { font-weight: 500; }
+
+  .toolbar-top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 26px 0 16px; }
+  .seg { display: inline-flex; gap: 10px; }
+  .seg button { font: inherit; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border: 2.5px solid var(--border); background: var(--card); color: var(--ink); padding: 9px 16px; cursor: pointer; box-shadow: var(--hard-sm); display: inline-flex; align-items: center; gap: 8px; transition: transform .06s, box-shadow .06s; }
+  .seg button svg { width: 16px; height: 16px; }
+  .seg button:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--border); }
+  .seg button:active { transform: translate(3px,3px); box-shadow: none; }
+  .seg button[aria-selected="true"] { background: var(--accent); color: #fff; }
+
+  .filters { background: var(--card); border: 3px solid var(--border); box-shadow: var(--hard); padding: 16px 18px; margin-bottom: 18px; }
+  .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(138px, 1fr)); gap: 12px 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink); font-weight: 800; }
+  .field input[type="text"], .field select { font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); background: var(--card-2); border: 2.5px solid var(--border); padding: 9px 10px; width: 100%; border-radius: 0; appearance: none; -webkit-appearance: none; }
+  .field input:focus, .field select:focus { outline: none; box-shadow: var(--hard-sm); }
+  .field.range output { font-family: var(--mono); color: var(--accent); font-weight: 800; font-size: 12px; }
+  input[type="range"] { accent-color: var(--accent); width: 100%; }
+  .filter-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-top: 15px; padding-top: 14px; border-top: 2.5px solid var(--border); }
+  .count { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .count b { color: var(--ink); font-family: var(--mono); font-weight: 700; }
+  .reset { font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; background: var(--sun); border: 2.5px solid var(--border); color: var(--ink); padding: 8px 14px; cursor: pointer; box-shadow: var(--hard-sm); transition: transform .06s, box-shadow .06s; }
+  .reset:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--border); }
+  .reset:active { transform: translate(3px,3px); box-shadow: none; }
+  .reset.active { background: var(--ink); color: var(--paper); }
+  .stcell { text-align: center; width: 36px; }
+  .stcell .starbtn { border: 0; background: transparent; cursor: pointer; font-size: 17px; line-height: 1; padding: 2px 4px; color: var(--line); }
+  .stcell .starbtn.on, .stcell .starbtn:hover { color: #e6a700; }
+  thead th.sthead { width: 36px; text-align: center; cursor: default; color: #e6a700; }
+
+  .table-scroll { overflow-x: auto; border: 3px solid var(--border); box-shadow: var(--hard); background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  thead th { position: sticky; top: 0; z-index: 2; background: var(--ink); color: var(--paper); text-align: left; font-weight: 800; white-space: nowrap; padding: 9px 9px; border-bottom: 3px solid var(--border); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; user-select: none; }
+  thead th.num, tbody td.num { text-align: right; font-family: var(--mono); }
+  thead th .arrow { color: var(--sun); font-size: 10px; margin-left: 4px; }
+  thead th:hover { color: var(--sun); }
+  tbody td { padding: 8px 9px; border-bottom: 1.5px solid var(--line); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover { background: var(--hl); }
+  .stream-name { font-weight: 800; color: var(--ink); }
+  .pid { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .km { font-family: var(--mono); }
+  .chip { display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; padding: 2px 8px; border: 2px solid var(--border); box-shadow: 2px 2px 0 var(--border); white-space: nowrap; }
+  .chip.core { background: var(--water); color: #fff; }
+  .chip.cons { background: var(--sun); color: var(--ink); }
+  .dens { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .dens .bars { display: inline-flex; gap: 2px; align-items: flex-end; }
+  .dens .bars i { width: 5px; background: var(--line); display: inline-block; border: 1px solid var(--border); }
+  .dens .bars i.on { background: var(--water); }
+  .nn-yes { color: var(--accent); font-weight: 800; }
+  .nn-no { color: var(--good); font-weight: 800; }
+  .nn-list { color: var(--muted); font-size: 11px; font-family: var(--mono); }
+  .persist { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-weight: 700; }
+  .dot { width: 12px; height: 12px; border: 1.5px solid var(--border); flex: none; }
+  .habq { font-weight: 600; } .genet { font-size: 12.5px; font-weight: 600; }
+  .empty { padding: 48px 20px; text-align: center; color: var(--muted); font-weight: 700; }
+
+  .map-banner { background: var(--sun); border: 3px solid var(--border); box-shadow: var(--hard); padding: 10px 14px; margin-bottom: 16px; font-size: 12.5px; font-weight: 700; }
+  .map-shell { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  @media (min-width: 900px) { .map-shell { grid-template-columns: 1.55fr 1fr; align-items: start; } }
+  .map-card { border: 3px solid var(--border); box-shadow: var(--hard); overflow: hidden; }
+  #map { height: 620px; width: 100%; background: var(--card-2); }
+  .map-toolbar { display: flex; gap: 10px; justify-content: flex-end; margin-bottom: 12px; }
+  .map-shell.expanded { grid-template-columns: 1fr; }
+  .map-shell.expanded #map { height: 82vh; }
+
+  .info-card { background: var(--card); border: 3px solid var(--border); box-shadow: var(--hard); overflow: hidden; position: sticky; top: 14px; }
+  .info-empty { padding: 36px 20px; color: var(--muted); text-align: center; font-size: 14px; font-weight: 700; }
+  .info-head { padding: 15px 18px 13px; border-bottom: 3px solid var(--border); background: var(--sun); }
+  .info-head .pid2 { font-family: var(--mono); font-size: 12px; font-weight: 700; }
+  .info-head h3 { font-size: 20px; margin: 5px 0 9px; font-weight: 900; text-transform: uppercase; letter-spacing: -.01em; }
+  .info-head .metatags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .info-body { padding: 15px 18px 18px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; font-size: 13px; margin-bottom: 15px; }
+  .kv dt { color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: .03em; align-self: center; }
+  .kv dd { margin: 0; text-align: right; font-weight: 700; }
+  .persist-track { margin: 6px 0 16px; }
+  .persist-track .prow { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 12px; }
+  .persist-track .prow .plab { width: 66px; color: var(--muted); font-weight: 800; text-transform: uppercase; font-size: 11px; }
+  .persist-track .prow .pbar { flex: 1; height: 14px; background: var(--card-2); border: 2px solid var(--border); overflow: hidden; }
+  .persist-track .prow .pbar span { display: block; height: 100%; border-right: 2px solid var(--border); }
+  .persist-track .prow .pval { width: 42px; text-align: right; font-family: var(--mono); font-weight: 700; }
+  .info-streams { border-top: 3px solid var(--border); padding-top: 13px; }
+  .info-streams h4 { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; font-weight: 900; margin: 0 0 9px; }
+  .strow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1.5px solid var(--line); font-size: 12.5px; }
+  .strow:last-child { border-bottom: 0; }
+  .strow .sn { font-weight: 800; } .strow .sk { font-family: var(--mono); font-weight: 700; }
+  .strow .sd { grid-column: 1 / -1; color: var(--muted); font-size: 11px; font-weight: 600; }
+
+  footer { margin-top: 44px; border: 3px solid var(--border); background: var(--card); box-shadow: var(--hard); padding: 16px 18px; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+  footer b { color: var(--ink); }
+
+  /* Leaflet neubrutalist overrides */
+  .leaflet-container { font-family: var(--sans); background: var(--card-2); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { border-radius: 0; border: 2.5px solid var(--border); box-shadow: var(--hard-sm); }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 13px; }
+  .leaflet-popup-content .pp-name { font-weight: 900; text-transform: uppercase; font-size: 14px; }
+  .leaflet-popup-content .pp-id { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .leaflet-popup-content .pp-meta { margin-top: 6px; font-weight: 600; }
+  .leaflet-popup-content .pp-approx { margin-top: 5px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .leaflet-bar, .leaflet-bar a { border-radius: 0 !important; border: 2px solid var(--border); color: var(--ink); font-weight: 800; }
+  .leaflet-control-layers { border-radius: 0; border: 2.5px solid var(--border); box-shadow: var(--hard-sm); }
+  .leaflet-control-attribution { font-size: 10px; }
+  .map-legend { background: var(--card); border: 2.5px solid var(--border); box-shadow: var(--hard-sm); padding: 9px 11px; font-size: 11px; font-weight: 700; line-height: 1.5; }
+  .map-legend .row { display: flex; align-items: center; gap: 7px; }
+  .map-legend .sw { width: 14px; height: 14px; border: 1.5px solid var(--border); flex: none; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="mast-inner">
+    <span class="eyebrow">RGCT · Range-Wide Status 2016</span>
+    <h1>Rio Grande Cutthroat Trout <span class="em">population explorer</span></h1>
+    <p class="sub">All 129 conservation populations and their occupied streams — filter, sort, and map the data on a live topographic basemap. <span class="cite">Bakevich, Paggen &amp; Felt (2019).</span></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar-top">
+    <div class="seg" role="tablist" aria-label="View">
+      <button id="tab-table" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="16"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>
+        Data table
+      </button>
+      <button id="tab-map" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3Z"/><path d="M9 3v15M15 6v15"/></svg>
+        Map view
+      </button>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-grid">
+      <div class="field"><label for="q">Search</label><input type="text" id="q" placeholder="Comanche, Vermejo, cp006…" autocomplete="off"></div>
+      <div class="field"><label for="f-gmu">Basin</label><select id="f-gmu"><option value="">All basins</option></select></div>
+      <div class="field"><label for="f-huc">Watershed</label><select id="f-huc"><option value="">All watersheds</option></select></div>
+      <div class="field"><label for="f-dens">Density</label><select id="f-dens"><option value="">Any density</option><option value="4">&gt; 400</option><option value="3">151–400</option><option value="2">50–150</option><option value="1">0–50</option><option value="0">Unknown</option></select></div>
+      <div class="field"><label for="f-genet">Genetics</label><select id="f-genet"><option value="">Any purity</option></select></div>
+      <div class="field"><label for="f-nn">Non-natives</label><select id="f-nn"><option value="">Any</option><option value="none">Absent (secure)</option><option value="present">Present</option></select></div>
+      <div class="field"><label for="f-wid">Width</label><select id="f-wid"><option value="">Any width</option><option value="x">15–20 ft</option><option value="l">10–15 ft</option><option value="m">5–10 ft</option><option value="s">&lt; 5 ft</option><option value="u">Unknown</option></select></div>
+      <div class="field range"><label for="f-persist">Min. persist. <output id="persistOut">0%</output></label><input type="range" id="f-persist" min="0" max="80" value="0" step="5"></div>
+    </div>
+    <div class="filter-foot">
+      <div class="count"><b id="countN">0</b> stream records · <b id="countPops">0</b> populations · <b id="countKm">0</b> km shown</div>
+      <div style="display:flex;gap:10px">
+        <button class="reset" id="favToggle">☆ Favorites (0)</button>
+        <button class="reset" id="reset">Clear filters</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="view-table">
+    <div class="table-scroll"><table><thead><tr id="headRow"></tr></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+
+  <section id="view-map" hidden>
+    <div class="map-banner">📍 Markers are <b>geocoded to the named stream</b> via OpenStreetMap and the USGS GNIS gazetteer — each solid dot sits on (or at the mouth of) its actual creek. A minority of small tributaries aren't in either gazetteer; those show as faded/dashed dots placed beside a mapped neighbour in the same drainage. Points mark the stream, not the exact occupied reach. Colour = population density (highest fish/mi among its streams). Two independent stream overlays in the layer switcher (top-right): blue <b>RGCT stream traces</b> = the full USGS NHD centreline of each creek a population is on (the population occupies part of it — see the reach's <b>Km</b>); red <b>NM Special Trout Waters</b> = NMDGF designated reaches (the popup gives the exact occupied stretch). Toggle either; click a stream for details.</div>
+    <div class="map-toolbar"><button id="styleBtn" class="reset">〰 Colour the streams</button><button id="expandBtn" class="reset">⤢ Expand map</button></div>
+    <div class="map-shell">
+      <div class="map-card"><div id="map"></div></div>
+      <div class="info-card" id="infoCard"><div class="info-empty">Click a stream on the map to see its population's streams, genetics, and persistence outlook.</div></div>
+    </div>
+  </section>
+
+  <footer>
+    Compiled from the appendices of <b>Range-Wide Status of Rio Grande Cutthroat Trout (Oncorhynchus clarkii virginalis): 2016</b> — Bakevich, Paggen &amp; Felt, 2019, NM Dept. of Game &amp; Fish and Colorado Parks &amp; Wildlife. Persistence from the Zeigler et al. Bayesian network (Appendix B). Basemaps: OpenTopoMap (CC-BY-SA) &amp; Esri. Non-native codes: BRK = brook trout, BRN = brown trout, RBT = rainbow trout, WS = white sucker.
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="nhd_traces.js"></script><!-- embedded USGS NHD centrelines for the RGCT creeks -->
+
+<script>
+/* ===== Paste your Mapbox PUBLIC token (starts with "pk.") between the quotes below ===== */
+/*        Leave it empty to keep using the free Topographic/Esri basemaps.                 */
+const MAPBOX_TOKEN = "pk.eyJ1Ijoicm9icm9tbzEwMjMiLCJhIjoiY21yd2M4Y2lqMDRrdjJ3cHNlNXBmN2t4ZyJ9.6E41CIBCnDWvbrTZw92JEA";
+/* ====================================================================================== */
+
+const GMU = { CAN:"Canadian", RGH:"Rio Grande Headwaters", LRG:"Lower Rio Grande", PEC:"Pecos" };
+const HUC = { "11080001":"Canadian Headwaters","11080002":"Cimarron","11080004":"Mora","13010001":"Rio Grande Headwaters","13010002":"Alamosa–Trinchera","13010003":"San Luis","13010004":"Saguache","13010005":"Conejos","13020101":"Upper Rio Grande","13020102":"Rio Chama","13020201":"Rio Grande–Santa Fe","13020202":"Jemez","13020204":"Rio Puerco","13060001":"Pecos Headwaters","13060005":"Arroyo Del Macho" };
+const GEN = { U:"Unaltered (<1%)", A:">1–10%", B:">10–20%", NU:"Suspected unaltered", NH:"Suspected hybridized", NA:"Not applicable", UN:"Unknown" };
+const DENS = { 0:"Unknown", 1:"0–50", 2:"50–150", 3:"151–400", 4:">400" };
+const WID = { s:"<5 ft", m:"5–10 ft", l:"10–15 ft", x:"15–20 ft", u:"Unknown" };
+
+/* Approximate real lat/long centroids for each HUC8 (decimal degrees). Populations are spread around these. */
+const HUCLL = {
+ "13010001":[37.82,-106.75],"13010002":[37.40,-105.45],"13010003":[37.74,-105.52],"13010004":[38.02,-106.45],"13010005":[37.10,-106.30],
+ "11080001":[36.86,-105.10],"11080002":[36.72,-105.08],"11080004":[35.95,-105.35],
+ "13020101":[36.52,-105.52],"13020102":[36.50,-106.45],"13020201":[35.80,-106.30],"13020202":[35.92,-106.62],"13020204":[35.98,-106.85],
+ "13060001":[35.85,-105.65],"13060005":[33.55,-105.42]
+};
+
+const P = [
+{id:"11080001cp001",gmu:"CAN",huc:"11080001",cls:"Cons",conn:"Moderately networked",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.573,.094,.029],s:[
+ ["Ricardo Creek","cd002",14.6,"Aboriginal","U",2,"Good","m","BRK"],["E. Trib. Ricardo Creek","cd003",3.5,"Aboriginal","U",2,"Good","m","BRK"],["Gold Creek","cd005",3.3,"Aboriginal","NU",0,"Good","s","BRK"],["Elk Creek","cd006",4.4,"Aboriginal","NU",0,"Good","m","BRK"],["Leandro Creek","cd007",16.8,"Restored","NU",0,"Good","m","BRK"],["Little Vermejo Creek","cd008",0,"Aboriginal","A",3,"Fair","l","RBT,BRK"],["Ricardo Creek","cd008",0.5,"Aboriginal","A",3,"Fair","l","RBT,BRK"],["Vermejo River","cd008",26.3,"Aboriginal","A",3,"Fair","l","RBT,BRK"]]},
+{id:"11080001cp002",gmu:"CAN",huc:"11080001",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.438,.063,.000],s:[["Little Vermejo Creek","cd001",11.9,"Aboriginal","U",2,"Excellent","m","BRK"]]},
+{id:"11080001cp003",gmu:"CAN",huc:"11080001",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.659,.531,.473],s:[["Leandro Creek","cd004",3.1,"Restored","U",3,"Good","m","BRK"]]},
+{id:"11080002cp001",gmu:"CAN",huc:"11080002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.100,.019,.004],s:[["McCrystal Creek","cd001",15.1,"Aboriginal","U",2,"Good","m","None"],["North Ponil Creek","cd001",0.1,"Aboriginal","U",2,"Good","m","None"]]},
+{id:"11080002cp002",gmu:"CAN",huc:"11080002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.596,.563,.512],s:[["South Ponil Creek","cd002",15.2,"Restored","U",2,"Good","m","None"]]},
+{id:"11080002cp003",gmu:"CAN",huc:"11080002",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"Hybridizing <10 km",mig:"Resident",p:[.790,.761,.697],s:[["Middle Ponil Creek","cd003",9.6,"Aboriginal","B",3,"Good","m","None"]]},
+{id:"11080002cp005",gmu:"CAN",huc:"11080002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.800,.720,.714],s:[["Clear Creek","cd005",4.8,"Restored","U",2,"Good","m","None"],["Headwater Trib. to Clear Creek","cd005",2.7,"Restored","U",2,"Good","m","None"]]},
+{id:"11080004cp001",gmu:"CAN",huc:"11080004",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.443,.061,.030],s:[["East Fork Luna Creek","cd004",6.8,"Aboriginal","A",0,"Fair","m","BRN"]]},
+{id:"11080004cp002",gmu:"CAN",huc:"11080004",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.281,.024,.000],s:[["West Fork Luna Creek","cd001",4.6,"Restored","U",3,"Excellent","m","BRN"]]},
+{id:"11080004cp003",gmu:"CAN",huc:"11080004",cls:"Core",conn:"Weakly networked",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.269,.052,.011],s:[["Headwater Trib. to Rito Morphy","cd005",2.6,"Aboriginal","U",2,"Unknown","s","None"],["Rito Morphy","cd005",4.2,"Aboriginal","U",2,"Unknown","s","None"]]},
+{id:"11080004cp004",gmu:"CAN",huc:"11080004",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.272,.048,.012],s:[["Santiago Creek","cd006",6.6,"Aboriginal","A",2,"Unknown","s","None"]]},
+
+{id:"13010001cp002",gmu:"RGH",huc:"13010001",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.274,.026,.000],s:[["West Alder Creek","cd001",7.2,"Aboriginal","U",2,"Good","m","BRK"]]},
+{id:"13010002cp001",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Weakly networked",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident, lacustrine",p:[.610,.142,.066],s:[["East Trib to MF San Francisco Cr.","cd005",0.6,"Restored","U",2,"Excellent","m","BRN"],["Middle Fork San Francisco Creek","cd005",8.4,"Restored","U",2,"Excellent","m","BRN"],["San Francisco Creek","cd005",15,"Restored","U",2,"Excellent","m","BRN"],["West Trib to MF San Francisco Cr.","cd005",1.3,"Restored","U",2,"Excellent","m","BRN"]]},
+{id:"13010002cp002",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.670,.361,.092],s:[["Cat Creek","cd003",2.3,"Restored","U",3,"Fair","s","None"],["South Fork Cat Creek","cd036",5.4,"Restored","U",1,"Fair","s","None"]]},
+{id:"13010002cp003",gmu:"RGH",huc:"13010002",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.541,.428,.380],s:[["Rhodes Gulch","cd004",3.5,"Restored","A",3,"Fair","s","None"]]},
+{id:"13010002cp004",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.252,.029,.000],s:[["Torsido Creek","cd002",10.4,"Restored","NU",1,"Poor","s","BRK"]]},
+{id:"13010002cp005",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.284,.031,.000],s:[["Jim Creek","cd001",6.7,"Restored","U",1,"Poor","m","BRK"]]},
+{id:"13010002cp006",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.639,.510,.466],s:[["Cuates Creek","cd013",6.1,"Aboriginal","U",3,"Excellent","m","None"]]},
+{id:"13010002cp007",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.675,.654,.632],s:[["Jaroso Creek","cd015",9.3,"Aboriginal","U",2,"Good","m","BRK"]]},
+{id:"13010002cp008",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.450,.081,.031],s:[["Jaroso Creek","cd016",6.2,"Aboriginal","U",2,"Fair","x","BRK"]]},
+{id:"13010002cp009",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.722,.702,.682],s:[["Torcido Creek","cd017",6.9,"Aboriginal","U",4,"Good","s","None"],["Torcido Creek","cd051",0.6,"Aboriginal","U",4,"Good","s","None"],["Torcido Creek","cd051",5.7,"Aboriginal","U",4,"Good","s","None"]]},
+{id:"13010002cp010",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.295,.038,.000],s:[["Alamosito Creek","cd010",4.9,"Aboriginal","U",3,"Good","m","BRN"]]},
+{id:"13010002cp011",gmu:"RGH",huc:"13010002",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.262,.031,.000],s:[["Vallejos Creek","cd011",11.9,"Aboriginal","U",2,"Good","l","BRN"],["North Vallejos Creek","cd012",10.7,"Aboriginal","NU",1,"Excellent","m","BRN"]]},
+{id:"13010002cp012",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.236,.020,.000],s:[["Deep Canyon","cd014",4.3,"Restored","U",1,"Good","s","BRK"],["South Fork Trinchera Creek","cd018",13,"Restored","U",1,"Excellent","l","BRK"],["Trinchera Creek","cd018",1.5,"Restored","U",1,"Excellent","l","BRK"],["Tributary #1 SF Trinchera Creek","cd049",6.7,"Aboriginal","U",2,"Good","s","BRK"],["Tributary #2 SF Trinchera Creek","cd050",3.7,"Aboriginal","U",1,"Good","s","BRK"]]},
+{id:"13010002cp014",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.313,.044,.000],s:[["North Fork Trinchera Creek","cd020",8.1,"Restored","NU",1,"Excellent","m","BRK"],["Trib #1 to NF Trinchera Creek","cd032",3.4,"Restored","U",0,"Good","m","BRK"]]},
+{id:"13010002cp015",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.309,.042,.000],s:[["West Indian Creek","cd021",10.4,"Aboriginal","U",2,"Excellent","m","BRK"],["South Fork West Indian Creek","cd037",6.7,"Aboriginal","U",3,"Excellent","m","BRK"]]},
+{id:"13010002cp016",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Weakly networked",dis:"Significant (sympatric)",hyb:"Unknown",mig:"Resident",p:[.428,.068,.022],s:[["Wagon Creek","cd022",20.5,"Aboriginal","U",3,"Good","m","BRK,Other"],["Placer Creek","cd024",1.4,"Aboriginal","U",4,"Fair","m","BRK"],["Sangre de Cristo Creek","cd024",16,"Aboriginal","U",4,"Fair","m","BRK"]]},
+{id:"13010002cp017",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.706,.675,.640],s:[["Little Ute Creek","cd028",2.1,"Restored","U",3,"Excellent","m","None"],["Unnamed Trib. to Little Ute Creek","cd028",0.6,"Restored","U",3,"Excellent","m","None"]]},
+{id:"13010002cp018",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.460,.112,.044],s:[["Cuates Creek","cd008",5.5,"Aboriginal","U",4,"Fair","s","None"]]},
+{id:"13010002cp019",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.470,.126,.052],s:[["Torcido Creek","cd033",3.3,"Aboriginal","U",4,"Good","m","None"]]},
+{id:"13010002cp020",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.470,.099,.044],s:[["Alamosito Creek","cd046",0.8,"Aboriginal","U",2,"Good","m","BRN"]]},
+{id:"13010002cp021",gmu:"RGH",huc:"13010002",cls:"Cons",conn:"Weakly networked",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident",p:[.709,.674,.620],s:[["E Unnamed Trib. #1 to Placer Cr.","cd025",0.8,"Restored","A",4,"Excellent","m","None"],["E Unnamed Trib. #2 to Placer Cr.","cd025",1.6,"Restored","A",4,"Excellent","m","None"],["Placer Creek","cd025",11.9,"Restored","A",4,"Excellent","m","None"],["W Unnamed Trib. #1 to Placer Cr.","cd025",1.9,"Restored","A",4,"Excellent","m","None"],["W Unnamed Trib. #2 to Placer Cr.","cd025",2.4,"Restored","A",4,"Excellent","m","None"],["Grayback Creek","cd044",5.9,"Aboriginal","A",0,"Fair","s","None"],["Middle Fork Placer Creek","cd045",0,"Restored","A",2,"Fair","s","None"],["South Fork Placer Creek","cd045",6.9,"Restored","A",2,"Fair","s","None"],["Unnamed Trib. to SF Placer Creek","cd045",0.4,"Restored","A",2,"Fair","s","None"]]},
+{id:"13010002cp022",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Moderately networked",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.237,.024,.000],s:[["Bernardino Creek","cd047",5.6,"Aboriginal","U",1,"Good","m","BRN,BRK"]]},
+{id:"13010002cp023",gmu:"RGH",huc:"13010002",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.304,.232,.311],s:[["El Perdido Creek","cd048",3.7,"Aboriginal","U",3,"Excellent","m","None"]]},
+{id:"13010002cp024",gmu:"RGH",huc:"13010002",cls:"Cons",conn:"Weakly networked",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident",p:[.709,.674,.620],s:[["Middle Fork Placer Creek","cd027",8,"Restored","A",3,"Excellent","m","None"],["N Unnamed Trib. to MF Placer Cr.","cd027",1.4,"Restored","A",3,"Excellent","m","None"],["Unnamed Trib. #2 to MF Placer Cr.","cd027",2.7,"Restored","A",3,"Excellent","m","None"],["Unnamed Trib. #3 to MF Placer Cr.","cd027",0.9,"Restored","A",3,"Excellent","m","None"],["W Unnamed Trib. to MF Placer Cr.","cd027",1.5,"Restored","A",3,"Excellent","m","None"]]},
+{id:"13010003cp001",gmu:"RGH",huc:"13010003",cls:"Core",conn:"Weakly networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.754,.734,.714],s:[["Medano Creek","cd001",17.5,"Restored","U",4,"Excellent","m","None"],["Hudson Branch Medano Creek","cd002",5.3,"Restored","U",3,"Excellent","s","None"],["Little Medano Creek","cd004",6,"Restored","U",2,"Poor","s","None"]]},
+{id:"13010004cp001",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.344,.302,.477],s:[["Whale Creek","cd007",4.2,"Aboriginal","U",2,"Good","s","None"]]},
+{id:"13010004cp002",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.693,.621,.546],s:[["East Pass Creek","cd005",10.5,"Aboriginal","U",2,"Fair","s","None"],["Unnamed Trib. to East Pass Creek","cd005",0.8,"Aboriginal","U",2,"Fair","s","None"]]},
+{id:"13010004cp003",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident",p:[.324,.044,.000],s:[["Jacks Creek","cd002",18.5,"Aboriginal","U",4,"Fair","s","BRK"],["Cross Creek","cd004",12.9,"Aboriginal","U",4,"Fair","s","None"]]},
+{id:"13010004cp004",gmu:"RGH",huc:"13010004",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"Hybridizing >10 km",mig:"Resident",p:[.670,.557,.514],s:[["East Middle Creek","cd006",4.9,"Restored","A",4,"Fair","s","None"]]},
+{id:"13010004cp006",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.599,.551,.486],s:[["Big Springs Creek","cd001",4.1,"Restored","U",2,"Fair","s","None"]]},
+{id:"13010004cp007",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.693,.634,.588],s:[["Middle Fork Carnero Creek","cd013",11.3,"Aboriginal","U",3,"Fair","s","WS"]]},
+{id:"13010004cp010",gmu:"RGH",huc:"13010004",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.520,.146,.065],s:[["South Carnero Creek","cd011",22.7,"Aboriginal","U",3,"Fair","l","BRN,BRK,WS"]]},
+{id:"13010004cp011",gmu:"RGH",huc:"13010004",cls:"Cons",conn:"Population isolated",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.539,.104,.044],s:[["Miners Creek","cd008",7,"Aboriginal","A",3,"Fair","s","BRK"],["Prong Creek","cd009",6,"Aboriginal","A",3,"Fair","m","BRK"]]},
+{id:"13010004cp012",gmu:"RGH",huc:"13010004",cls:"Cons",conn:"Population isolated",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.479,.097,.039],s:[["Cave Creek","cd010",10.2,"Aboriginal","A",2,"Fair","m","BRN,BRK,WS"]]},
+{id:"13010005cp001",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.291,.042,.000],s:[["Tio Grande","cd001",7.6,"Aboriginal","U",3,"Good","s","BRN"]]},
+{id:"13010005cp002",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.405,.063,.014],s:[["Tio Grande","cd002",4.5,"Aboriginal","NU",3,"Fair","s","BRN"]]},
+{id:"13010005cp003",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.469,.366,.319],s:[["Tanques Creek","cd003",2.9,"Aboriginal","U",3,"Good","m","BRN,BRK"]]},
+{id:"13010005cp004",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.213,.018,.000],s:[["Rio Nutritas","cd004",5.1,"Aboriginal","U",2,"Good","s","BRN,BRK"]]},
+{id:"13010005cp006",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.644,.519,.490],s:[["Osier Creek","cd010",5.9,"Aboriginal","U",3,"Good","m","None"]]},
+{id:"13010005cp007",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"Hybridizing >10 km",mig:"Resident",p:[.518,.326,.270],s:[["Lake Fork Conejos River","cd009",1,"Restored","U",3,"Excellent","m","None"]]},
+{id:"13010005cp008",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident, lacustrine",p:[.707,.634,.581],s:[["Lake Fork Conejos River","cd005",4,"Restored","U",4,"Good","m","None"]]},
+{id:"13010005cp009",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.301,.175,.270],s:[["Rio de los Pinos","cd008",0.9,"Restored","U",3,"Good","m","None"]]},
+{id:"13010005cp010",gmu:"RGH",huc:"13010005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.563,.510,.466],s:[["Cascade Creek","cd007",4.7,"Aboriginal","U",4,"Good","m","None"]]},
+
+{id:"13020101cp001",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Weakly networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.806,.786,.767],s:[["Costilla Creek","cd001",1.6,"Restored","U",4,"Excellent","m","None"],["State Line Creek","cd002",1.5,"Restored","U",1,"Excellent","s","None"],["West Fork Costilla Creek","cd007",3.2,"Restored","U",3,"Excellent","s","None"],["East Fork Costilla Creek","cd008",4.3,"Restored","U",3,"Excellent","s","None"],["Unnamed Trib #1 W Fk Costilla","cd061",2.3,"Aboriginal","U",0,"Good","s","None"],["Unnamed Trib #2 W Fk Costilla","cd062",1.8,"Aboriginal","U",0,"Good","s","None"]]},
+{id:"13020101cp002",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Moderately networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.806,.786,.767],s:[["Costilla Creek","cd005",6.2,"Restored","U",4,"Excellent","m","None"],["Glacier Creek","cd006",3.9,"Restored","U",0,"Excellent","s","None"],["Patten Creek","cd066",0.9,"Restored","U",1,"Good","s","None"],["Frey Creek","cd067",1.9,"Restored","U",1,"Good","s","None"],["South Fork Glacier Creek","cd068",1.4,"Restored","U",1,"Excellent","s","None"],["Unnamed Trib. to SF Glacier Cr.","cd069",1,"Restored","U",1,"Excellent","s","None"]]},
+{id:"13020101cp003",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.563,.510,.466],s:[["PowderHouse Creek","cd003",6.2,"Restored","U",3,"Good","s","None"]]},
+{id:"13020101cp004",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.376,.049,.014],s:[["PowderHouse Creek","cd004",2.1,"Aboriginal","NH",2,"Good","s","BRK"]]},
+{id:"13020101cp005",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.234,.048,.010],s:[["La Cueva Creek","cd021",5.1,"Aboriginal","A",2,"Good","s","None"]]},
+{id:"13020101cp006",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Moderately networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.680,.659,.559],s:[["Comanche Creek","cd010",6.4,"Restored","U",3,"Fair","s","None"],["Comanche Creek","cd011",6.9,"Restored","U",4,"Fair","m","None"],["Vidal Creek","cd012",9,"Restored","U",2,"Fair","s","None"],["La Belle Creek","cd013",4.6,"Restored","NU",2,"Good","s","None"],["Grassy Creek","cd014",5.3,"Restored","NU",2,"Good","s","None"],["Holman Creek","cd015",1.7,"Restored","NU",2,"Good","s","None"],["Gold Creek","cd016",5.1,"Restored","NU",1,"Good","s","None"],["Little Costilla Creek","cd017",5.9,"Restored","A",2,"Good","s","None"]]},
+{id:"13020101cp007",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.210,.021,.000],s:[["Fernandez Creek","cd018",4.4,"Aboriginal","A",2,"Good","s","None"]]},
+{id:"13020101cp008",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.571,.307,.050],s:[["Unnamed Trib. to Ute Creek","cd022",5,"Aboriginal","U",2,"Good","m","None"],["Ute Creek","cd022",8.8,"Aboriginal","U",2,"Good","m","None"]]},
+{id:"13020101cp009",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.239,.019,.000],s:[["Cabresto Creek","cd023",10.3,"Aboriginal","U",1,"Poor","m","BRK"],["Unnamed Trib. to Cabresto Creek","cd023",3.4,"Aboriginal","U",1,"Poor","m","BRK"]]},
+{id:"13020101cp010",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.517,.201,.052],s:[["Bitter Creek","cd024",2.9,"Aboriginal","U",3,"Poor","s","None"]]},
+{id:"13020101cp011",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Moderately networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.054,.012,.000],s:[["Columbine Creek","cd025",5,"Aboriginal","U",3,"Good","l","BRN"],["Placer Fork","cd025",2.1,"Aboriginal","U",3,"Good","l","BRN"],["Columbine Creek","cd057",3.7,"Aboriginal","U",3,"Good","m","None"],["Placer Fork","cd058",3.2,"Aboriginal","U",0,"Good","s","None"],["Willow Creek","cd059",2.6,"Aboriginal","U",0,"Good","s","None"],["Deer Creek","cd065",1.2,"Aboriginal","U",1,"Good","s","None"]]},
+{id:"13020101cp012",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.641,.230,.035],s:[["San Cristobal Creek","cd031",6.5,"Aboriginal","U",3,"Excellent","l","None"]]},
+{id:"13020101cp013",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.403,.037,.000],s:[["Yerba Creek","cd027",4.7,"Aboriginal","U",2,"Excellent","m","BRN"]]},
+{id:"13020101cp015",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.696,.637,.588],s:[["Italianos Creek","cd029",3.8,"Aboriginal","U",2,"Excellent","m","None"]]},
+{id:"13020101cp016",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.370,.029,.000],s:[["Gavilan Creek","cd030",3.4,"Aboriginal","U",3,"Excellent","m","BRN"]]},
+{id:"13020101cp017",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.358,.036,.000],s:[["South Fork Rio Hondo","cd026",6.3,"Aboriginal","U",2,"Good","l","BRN"]]},
+{id:"13020101cp018",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.257,.018,.000],s:[["Tienditas Creek","cd032",3.2,"Aboriginal","U",1,"Fair","m","BRN"]]},
+{id:"13020101cp019",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.243,.024,.000],s:[["Frijoles Creek","cd033",5,"Aboriginal","U",2,"Excellent","m","BRN"]]},
+{id:"13020101cp020",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.379,.050,.000],s:[["Palociento Creek","cd034",3.9,"Aboriginal","U",2,"Excellent","m","BRN"]]},
+{id:"13020101cp021",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.121,.010,.000],s:[["Rio Grande del Rancho","cd035",4.3,"Aboriginal","A",0,"Good","x","BRN"]]},
+{id:"13020101cp022",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.268,.030,.000],s:[["Unnamed Trib. to Rito la Presa","cd036",5.8,"Aboriginal","U",0,"Fair","m","BRN"],["Rito la Presa","cd037",9.1,"Aboriginal","U",3,"Fair","l","None"]]},
+{id:"13020101cp023",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.639,.510,.531],s:[["Policarpio Creek","cd038",4.8,"Aboriginal","U",3,"Good","m","None"]]},
+{id:"13020101cp024",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.796,.729,.756],s:[["Osha Creek","cd047",8.8,"Restored","A",1,"Good","m","None"]]},
+{id:"13020101cp025",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.771,.645,.679],s:[["Rito Angostura","cd040",6.4,"Restored","A",3,"Good","m","None"]]},
+{id:"13020101cp026",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.801,.736,.761],s:[["Alamitos Creek","cd039",5.5,"Aboriginal","U",4,"Good","l","None"],["Unamed N Tributary to Alamitos Cr.","cd060",4.1,"Aboriginal","U",4,"Good","m","None"]]},
+{id:"13020101cp027",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.235,.053,.000],s:[["Middle Fork Rio Santa Barbara","cd042",6.1,"Aboriginal","U",3,"Excellent","m","BRN"],["Unnamed Trib. to MF Rio Sta Barbara","cd042",0.9,"Aboriginal","U",3,"Excellent","m","BRN"]]},
+{id:"13020101cp028",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.229,.019,.000],s:[["East Fork Rio Santa Barbara","cd041",4.1,"Aboriginal","U",2,"Good","l","BRN"]]},
+{id:"13020101cp029",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.381,.050,.000],s:[["West Fork Rio Santa Barbara","cd043",8.7,"Aboriginal","A",2,"Good","l","BRN"],["East Fork Rio Santa Barbara","cd044",0.2,"Aboriginal","NH",2,"Good","l","BRN"],["Middle Fork Rio Santa Barbara","cd044",5.6,"Aboriginal","NH",2,"Good","l","BRN"]]},
+{id:"13020101cp030",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.413,.087,.021],s:[["Rio de las Trampas","cd048",8.2,"Aboriginal","NH",0,"Good","m","None"]]},
+{id:"13020101cp031",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.405,.116,.086],s:[["Rio San Leonardo","cd049",5.8,"Aboriginal","NH",0,"Good","m","None"]]},
+{id:"13020101cp032",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.515,.280,.248],s:[["Rio de Truchas","cd050",11.1,"Aboriginal","U",2,"Fair","m","None"],["Rio de la Cebolla","cd051",6.1,"Aboriginal","U",3,"Good","m","None"]]},
+{id:"13020101cp034",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.268,.030,.000],s:[["South Fork Rio Quemado","cd052",0.8,"Aboriginal","NU",3,"Excellent","m","None"],["Unnamed Trib. SF Rio Quemado","cd052",2.8,"Aboriginal","NU",3,"Excellent","m","None"],["Rio Quemado","cd053",7,"Aboriginal","NU",4,"Excellent","x","None"],["North Fork Rio Quemado","cd063",0.2,"Aboriginal","NU",1,"Excellent","m","None"],["South Fork Rio Quemado","cd064",6,"Aboriginal","U",3,"Excellent","l","None"]]},
+{id:"13020101cp035",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.476,.116,.099],s:[["Jicarita Creek","cd045",4.1,"Aboriginal","U",0,"Good","m","None"]]},
+{id:"13020101cp036",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.674,.576,.535],s:[["Indian Creek","cd046",2.8,"Aboriginal","NH",0,"Good","m","Unknown"]]},
+{id:"13020101cp037",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.381,.050,.000],s:[["Rio Medio","cd054",9.7,"Aboriginal","NH",0,"Unknown","u","RBT,BRN"],["Unnamed Trib. to Rio Medio","cd054",3.4,"Aboriginal","NH",0,"Unknown","u","RBT,BRN"]]},
+{id:"13020101cp038",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.378,.044,.000],s:[["Rio Frijoles","cd055",7.4,"Aboriginal","NH",3,"Unknown","u","RBT,BRN"],["Rito Jaroso","cd055",1.9,"Aboriginal","NH",3,"Unknown","u","RBT,BRN"],["Rio Frijoles","cd056",3.3,"Aboriginal","NH",0,"Unknown","u","Unknown"]]},
+{id:"13020101cp040",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.766,.637,.589],s:[["Rio Molino","cd077",5.6,"Restored","U",3,"Excellent","m","None"]]},
+{id:"13020101cp041",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Moderately networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.801,.736,.700],s:[["Casias Creek","cd078",4.7,"Restored","U",2,"Excellent","m","None"],["Unnamed tributary #1 to Casias Cr.","cd078",0.9,"Restored","U",2,"Excellent","m","None"],["Unnamed tributary #2 to Casias Cr.","cd078",1.7,"Restored","U",2,"Excellent","m","None"]]},
+{id:"13020101cp042",gmu:"LRG",huc:"13020101",cls:"Cons",conn:"Population isolated",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.210,.021,.000],s:[["Chuckwagon Creek","cd019",4.2,"Aboriginal","A",2,"Good","s","None"]]},
+{id:"13020101cp043",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.696,.635,.585],s:[["Allen Creek","cd079",2.1,"Restored","U",0,"Excellent","s","None"],["Tributary #1 & #2 Allen Creek","cd080",1.6,"Restored","U",0,"Excellent","s","None"]]},
+{id:"13020101cp044",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Weakly networked",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.746,.622,.557],s:[["Long Canyon","cd081",4.2,"Restored","U",3,"Excellent","s","None"]]},
+{id:"13020101cp045",gmu:"LRG",huc:"13020101",cls:"Core",conn:"Weakly networked",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.793,.575,.533],s:[["Beaver Creek","cd082",3.4,"Restored","U",0,"Excellent","s","None"]]},
+
+{id:"13020102cp001",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident, lacustrine",p:[.771,.707,.612],s:[["Nabor Creek","cd001",5.9,"Restored","U",3,"Excellent","s","None"]]},
+{id:"13020102cp002",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.526,.397,.311],s:[["Little Willow Creek","cd003",3.7,"Restored","NH",3,"Good","m","RBT"]]},
+{id:"13020102cp003",gmu:"LRG",huc:"13020102",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.295,.033,.000],s:[["Poso Creek","cd004",3.9,"Restored","NH",3,"Excellent","s","BRK"]]},
+{id:"13020102cp004",gmu:"LRG",huc:"13020102",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.291,.059,.013],s:[["Jaroso Creek","cd008",8,"Aboriginal","NH",2,"Good","s","None"]]},
+{id:"13020102cp005",gmu:"LRG",huc:"13020102",cls:"Cons",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.566,.270,.049],s:[["Canjilon Creek","cd009",8.1,"Aboriginal","A",3,"Good","m","None"]]},
+{id:"13020102cp006",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.680,.610,.640],s:[["El Rito","cd006",10,"Aboriginal","U",4,"Good","l","None"],["Unnamed Trib. #1 to El Rito","cd006",2.1,"Aboriginal","U",4,"Good","l","None"],["Unnamed Trib. #2 to El Rito","cd006",0.6,"Aboriginal","U",4,"Good","l","None"]]},
+{id:"13020102cp007",gmu:"LRG",huc:"13020102",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.527,.296,.065],s:[["El Rito","cd007",5.3,"Aboriginal","NH",4,"Good","l","RBT"]]},
+{id:"13020102cp008",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.676,.655,.559],s:[["Canones Creek","cd010",9.6,"Aboriginal","U",4,"Fair","m","None"],["Unnamed Trib. to Canones Creek","cd010",1.1,"Aboriginal","U",4,"Fair","m","None"]]},
+{id:"13020102cp009",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.676,.655,.635],s:[["Polvadera Creek","cd011",12.1,"Aboriginal","NA",1,"Poor","s","None"],["South Fork Polvadera Creek","cd012",1,"Aboriginal","U",0,"Unknown","s","None"]]},
+{id:"13020102cp010",gmu:"LRG",huc:"13020102",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.560,.219,.025],s:[["Rio del Oso","cd013",11.2,"Aboriginal","NU",1,"Fair","s","None"],["Rito de Abiquiu","cd013",0.6,"Aboriginal","NU",1,"Fair","s","None"],["Rito del Oso","cd013",0.7,"Aboriginal","NU",1,"Fair","s","None"]]},
+{id:"13020102cp011",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.221,.023,.000],s:[["Wolf Creek","cd015",0.6,"Aboriginal","U",2,"Good","m","BRN"]]},
+{id:"13020102cp012",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.754,.666,.615],s:[["East Fork Wolf Creek","cd017",1.6,"Aboriginal","U",4,"Excellent","s","None"],["Headwater Trib. to EF Wolf Creek","cd020",2.1,"Aboriginal","U",3,"Excellent","s","None"]]},
+{id:"13020102cp016",gmu:"LRG",huc:"13020102",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"Hybridizing >10 km",mig:"Resident",p:[.564,.221,.031],s:[["Chihuahueños Creek","cd021",9.3,"Aboriginal","A",1,"Fair","m","None"],["Unnamed trib. of Chihuahueños Cr.","cd021",1.4,"Aboriginal","A",1,"Fair","m","None"]]},
+
+{id:"13020201cp001",gmu:"LRG",huc:"13020201",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.667,.393,.063],s:[["Capulin Creek","cd001",12,"Restored","U",1,"Poor","m","None"]]},
+{id:"13020201cp002",gmu:"LRG",huc:"13020201",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.583,.243,.039],s:[["Medio Dia Creek","cd002",0.7,"Aboriginal","NU",1,"Fair","s","None"]]},
+
+{id:"13020202cp001",gmu:"LRG",huc:"13020202",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"Hybridizing <10 km",mig:"Resident",p:[.561,.502,.472],s:[["Rio Cebolla","cd001",6.7,"Restored","NU",3,"Fair","m","BRN"]]},
+{id:"13020202cp002",gmu:"LRG",huc:"13020202",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.408,.041,.000],s:[["Rito de las Palomas","cd004",6.9,"Aboriginal","U",0,"Fair","m","BRN"]]},
+{id:"13020202cp003",gmu:"LRG",huc:"13020202",cls:"Cons",conn:"Weakly networked",dis:"Limited",hyb:"None",mig:"Resident",p:[.319,.043,.000],s:[["Rito de las Perchas","cd005",3.9,"Restored","A",4,"Unknown","s","BRN"],["Rio de las Vacas","cd006",8.1,"Restored","A",4,"Good","m","BRN"],["Rio de las Vacas","cd007",4.5,"Restored","A",4,"Fair","m","None"],["Rito Anastacio","cd008",3.4,"Restored","A",0,"Fair","s","BRN"]]},
+
+{id:"13020204cp001",gmu:"LRG",huc:"13020204",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.272,.048,.012],s:[["La Jara Creek","cd002",4.4,"Unknown","A",1,"Good","s","None"]]},
+{id:"13020204cp002",gmu:"LRG",huc:"13020204",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.297,.036,.000],s:[["Rito de los Pinos","cd001",2.3,"Aboriginal","NU",2,"Good","s","BRK"]]},
+{id:"13020204cp003",gmu:"LRG",huc:"13020204",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.294,.060,.015],s:[["Rio Puerco","cd003",11.9,"Aboriginal","A",4,"Fair","m","None"],["Unnamed Trib. to Rio Puerco","cd004",2.5,"Aboriginal","A",0,"Unknown","s","None"]]},
+
+{id:"13060001cp001",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Minimal (>10 km)",hyb:"None",mig:"Resident",p:[.185,.016,.000],s:[["Rio Mora","cd006",2.4,"Aboriginal","U",0,"Unknown","u","Unknown"]]},
+{id:"13060001cp002",gmu:"PEC",huc:"13060001",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.332,.026,.000],s:[["Unnamed Trib. to Rio Mora","cd007",3.2,"Aboriginal","A",0,"Unknown","u","Unknown"]]},
+{id:"13060001cp003",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.204,.025,.000],s:[["Rio Valdez","cd005",3.7,"Aboriginal","U",3,"Good","l","None"]]},
+{id:"13060001cp004",gmu:"PEC",huc:"13060001",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.422,.051,.000],s:[["Pecos River","cd003",6.3,"Restored","A",3,"Good","m","None"]]},
+{id:"13060001cp005",gmu:"PEC",huc:"13060001",cls:"Cons",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.441,.059,.000],s:[["Rito del Padre","cd001",6.6,"Aboriginal","A",3,"Unknown","m","BRN"],["Rito Maestas","cd002",3.4,"Aboriginal","NH",0,"Unknown","s","Unknown"]]},
+{id:"13060001cp006",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.216,.014,.000],s:[["Rito los Esteros","cd008",2.5,"Aboriginal","U",0,"Unknown","u","BRN"]]},
+{id:"13060001cp007",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"Hybridizing <10 km",mig:"Resident",p:[.432,.055,.000],s:[["Jacks Creek","cd009",11.3,"Restored","U",3,"Good","m","None"]]},
+{id:"13060001cp008",gmu:"PEC",huc:"13060001",cls:"Cons",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.259,.023,.000],s:[["Cave Creek","cd010",2.7,"Aboriginal","A",0,"Fair","u","Unknown"]]},
+{id:"13060001cp009",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"None",mig:"Resident",p:[.766,.693,.625],s:[["Macho Creek","cd012",0.5,"Aboriginal","U",3,"Fair","s","None"],["Macho Creek","cd012",3.8,"Aboriginal","U",3,"Fair","s","None"],["North Fork Macho Creek","cd018",0.2,"Aboriginal","U",3,"Fair","s","None"]]},
+{id:"13060001cp010",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Moderate (<10 km)",hyb:"Hybridizing <10 km",mig:"Resident",p:[.771,.641,.652],s:[["Dalton Creek","cd014",6.7,"Restored","U",2,"Good","m","None"]]},
+{id:"13060001cp011",gmu:"PEC",huc:"13060001",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.766,.635,.647],s:[["Bear Creek","cd015",5.6,"Aboriginal","NU",0,"Excellent","m","None"]]},
+{id:"13060005cp001",gmu:"PEC",huc:"13060005",cls:"Core",conn:"Population isolated",dis:"Limited",hyb:"None",mig:"Resident",p:[.229,.200,.126],s:[["Pinelodge Creek","cd001",3.9,"Restored","U",1,"Good","m","None"]]}
+];
+
+/* ---------- Derive ---------- */
+P.forEach(p=>{
+  p.hucName = HUC[p.huc]; p.gmuName = GMU[p.gmu];
+  p.km = +p.s.reduce((a,x)=>a+x[2],0).toFixed(1);
+  p.maxDens = Math.max(...p.s.map(x=>x[5]));
+  p.hasNN = p.s.some(x=>x[8]!=="None" && x[8]!=="Unknown");
+});
+const ROWS = []; let _ri=0;
+P.forEach(p=> p.s.forEach(st=>{
+  const nn = st[8];
+  ROWS.push({ idx:_ri++, pid:p.id, gmu:p.gmu, gmuName:p.gmuName, huc:p.huc, hucName:p.hucName, cls:p.cls, pcur:p.p[0],
+    name:st[0], km:st[2], origin:st[3], gen:st[4], dens:st[5], hab:st[6], wid:st[7], nn:nn, nnHas:(nn!=="None"&&nn!=="Unknown") });
+}));
+/* favourites (per stream, persisted in the browser) */
+let favorites = new Set(); try{ favorites = new Set(JSON.parse(localStorage.getItem('rgct-favs')||'[]')); }catch(e){}
+let favOnly = false;
+function saveFavs(){ try{ localStorage.setItem('rgct-favs', JSON.stringify([...favorites])); }catch(e){} }
+/* Real coordinates. Most are geocoded to the named stream via OpenStreetMap
+   (representative point) or the USGS GNIS "Streams (Mouth)" layer. A minority of
+   small tributaries are not in either gazetteer; those are listed in APPROX and
+   placed next to a confirmed neighbouring population in the same drainage. */
+const GEO = {
+"11080001cp001":[36.7774,-104.8597],"11080001cp002":[37.0121,-105.1355],"11080001cp003":[36.9252,-105.0776],
+"11080002cp001":[36.7781,-105.0999],"11080002cp002":[36.6234,-105.0811],"11080002cp003":[36.6831,-105.1402],"11080002cp005":[36.5071,-105.1586],
+"11080004cp001":[36.2150,-105.3600],"11080004cp002":[36.2120,-105.3550],"11080004cp003":[35.9232,-105.3506],"11080004cp004":[35.9275,-105.3503],
+"13010001cp002":[37.7702,-106.6895],
+"13010002cp001":[37.6660,-106.3462],"13010002cp002":[37.4231,-106.1667],"13010002cp003":[37.4150,-106.1800],"13010002cp004":[37.3226,-106.3804],
+"13010002cp005":[37.2586,-106.3607],"13010002cp006":[37.0464,-105.4233],"13010002cp007":[37.0333,-105.3033],"13010002cp008":[37.0400,-105.3100],
+"13010002cp009":[37.0858,-105.3673],"13010002cp010":[37.0873,-105.2801],"13010002cp011":[37.1263,-105.3616],"13010002cp012":[37.3907,-105.5364],
+"13010002cp014":[37.3893,-105.1843],"13010002cp015":[37.4567,-105.2928],"13010002cp016":[37.5584,-105.2896],"13010002cp017":[37.5766,-105.4680],
+"13010002cp018":[37.0520,-105.4170],"13010002cp019":[37.0920,-105.3600],"13010002cp020":[37.0810,-105.2860],"13010002cp021":[37.5589,-105.2896],
+"13010002cp022":[37.1653,-105.1736],"13010002cp023":[37.1804,-105.2114],"13010002cp024":[37.5650,-105.2830],
+"13010003cp001":[37.8562,-105.4847],
+"13010004cp001":[37.8800,-106.7242],"13010004cp002":[38.1900,-106.5124],"13010004cp003":[38.1641,-106.3096],"13010004cp004":[38.3186,-106.2790],
+"13010004cp006":[38.0050,-106.4300],"13010004cp007":[38.0099,-106.4378],"13010004cp010":[37.9050,-106.3934],"13010004cp011":[37.9540,-106.5191],"13010004cp012":[37.8982,-106.4668],
+"13010005cp001":[36.8046,-106.2102],"13010005cp002":[36.8100,-106.2160],"13010005cp003":[36.8209,-106.2603],"13010005cp004":[36.8133,-106.2401],
+"13010005cp006":[37.0096,-106.3383],"13010005cp007":[37.3250,-106.5180],"13010005cp008":[37.3300,-106.5250],"13010005cp009":[36.9981,-106.0356],"13010005cp010":[37.0062,-106.3560],
+"13020101cp001":[36.8930,-105.4253],"13020101cp002":[36.8980,-105.4180],"13020101cp003":[36.8700,-105.3200],"13020101cp004":[36.8650,-105.3150],
+"13020101cp005":[36.8550,-105.3600],"13020101cp006":[36.7904,-105.2894],"13020101cp007":[36.7000,-105.2600],"13020101cp008":[36.5644,-105.1047],
+"13020101cp009":[36.7335,-105.4775],"13020101cp010":[36.6449,-105.5179],"13020101cp011":[36.6600,-105.5050],"13020101cp012":[36.5842,-105.6950],
+"13020101cp013":[36.5913,-105.5378],"13020101cp015":[36.6089,-105.5158],"13020101cp016":[36.6059,-105.4733],"13020101cp017":[36.5375,-105.4542],
+"13020101cp018":[36.3717,-105.3736],"13020101cp019":[36.2745,-105.4136],"13020101cp020":[36.2611,-105.4461],"13020101cp021":[36.2284,-105.4300],
+"13020101cp022":[36.2800,-105.4800],"13020101cp023":[36.1427,-105.4576],"13020101cp024":[36.0800,-105.5100],"13020101cp025":[36.0931,-105.4945],
+"13020101cp026":[36.0350,-105.5000],"13020101cp027":[36.0145,-105.5779],"13020101cp028":[36.0100,-105.5600],"13020101cp029":[36.0200,-105.5900],
+"13020101cp030":[36.0833,-105.7214],"13020101cp031":[36.0004,-105.6501],"13020101cp032":[35.9982,-105.8904],"13020101cp034":[35.9761,-105.7908],
+"13020101cp035":[36.0820,-105.6086],"13020101cp036":[35.9550,-105.7300],"13020101cp037":[35.9479,-105.7658],"13020101cp038":[35.9450,-105.7800],
+"13020101cp040":[35.9383,-105.7613],"13020101cp041":[36.8942,-105.2600],"13020101cp042":[36.7800,-105.2700],"13020101cp043":[36.8700,-105.2550],
+"13020101cp044":[36.8850,-105.2450],"13020101cp045":[36.9000,-105.2700],
+"13020102cp001":[36.9588,-106.6353],"13020102cp002":[36.8875,-106.5795],"13020102cp003":[36.9300,-106.6100],"13020102cp004":[36.6481,-106.2281],
+"13020102cp005":[36.5255,-106.3298],"13020102cp006":[36.3437,-106.1880],"13020102cp007":[36.3500,-106.1950],"13020102cp008":[36.1846,-106.4381],
+"13020102cp009":[36.1666,-106.4258],"13020102cp010":[36.0608,-106.2515],"13020102cp011":[36.9384,-106.4921],"13020102cp012":[36.9450,-106.4850],"13020102cp016":[36.0743,-106.4908],
+"13020201cp001":[35.7746,-106.3462],"13020201cp002":[35.7900,-106.3600],
+"13020202cp001":[35.9111,-106.7114],"13020202cp002":[35.9920,-106.7942],"13020202cp003":[35.8198,-106.7881],
+"13020204cp001":[36.0999,-106.9630],"13020204cp002":[36.0647,-106.9596],"13020204cp003":[35.9922,-106.9824],
+"13060001cp001":[35.8621,-105.5827],"13060001cp002":[35.8550,-105.5900],"13060001cp003":[35.9153,-105.5584],"13060001cp004":[35.7105,-105.6918],
+"13060001cp005":[35.9386,-105.5908],"13060001cp006":[35.8561,-105.5875],"13060001cp007":[35.8331,-105.6587],"13060001cp008":[35.8580,-105.7079],
+"13060001cp009":[35.7085,-105.7366],"13060001cp010":[35.6589,-105.6891],"13060001cp011":[35.8009,-105.5842],
+"13060005cp001":[33.5500,-105.4000]
+};
+/* Populations placed next to a mapped neighbour (not directly geocoded) */
+const APPROX = new Set(["13010002cp003","13010002cp008","13010002cp018","13010002cp019","13010002cp020","13010002cp024","13010004cp006","13010005cp002","13020101cp002","13020101cp003","13020101cp004","13020101cp005","13020101cp007","13020101cp011","13020101cp022","13020101cp024","13020101cp026","13020101cp028","13020101cp029","13020101cp036","13020101cp038","13020101cp042","13020101cp043","13020101cp044","13020101cp045","13020102cp003","13020102cp007","13020102cp012","13020201cp002","13060001cp002"]);
+const COORD = {};
+P.forEach(p=>{ COORD[p.id] = GEO[p.id] || HUCLL[p.huc]; });
+
+/* ---------- Helpers ---------- */
+function persistColor(v){ if(v<0.25) return getCss('--bad'); if(v<0.50) return getCss('--warn'); if(v<0.75) return '#7fae4b'; return getCss('--good'); }
+function densColor(rank){ return ['#8a9099','#1f4fa0','#43a6f0','#4ba82f','#edb200'][rank] || '#8a9099'; }
+function getCss(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function pct(v){ return Math.round(v*100)+'%'; }
+function densBars(rank){ let h=[6,9,12,15],out=''; for(let i=0;i<4;i++) out+=`<i class="${i<rank?'on':''}" style="height:${h[i]}px"></i>`; return `<span class="dens"><span class="bars">${out}</span><span>${DENS[rank]}</span></span>`; }
+function nnCell(nn){ if(nn==="None") return `<span class="nn-no">Absent</span>`; if(nn==="Unknown") return `<span class="nn-list">Unknown</span>`; return `<span class="nn-yes">Present</span> <span class="nn-list">${nn}</span>`; }
+function genLabel(c){ return GEN[c]||c; }
+
+/* ---------- Filter selects ---------- */
+const elGmu=document.getElementById('f-gmu'), elHuc=document.getElementById('f-huc'), elGen=document.getElementById('f-genet');
+Object.entries(GMU).forEach(([k,v])=> elGmu.add(new Option(v,k)));
+function refreshHucOptions(){
+  const g=elGmu.value, cur=elHuc.value; elHuc.length=1; const seen=new Set();
+  P.filter(p=>!g||p.gmu===g).forEach(p=>{ if(!seen.has(p.huc)){seen.add(p.huc); elHuc.add(new Option(`${p.hucName} (${p.huc})`,p.huc));} });
+  if([...elHuc.options].some(o=>o.value===cur)) elHuc.value=cur; else elHuc.value='';
+}
+refreshHucOptions();
+['U','A','B','NU','NH','NA'].forEach(c=> elGen.add(new Option(GEN[c],c)));
+
+/* ---------- Table ---------- */
+const COLS=[
+  {key:'name',label:'Stream'},{key:'gmuName',label:'Basin'},{key:'hucName',label:'Watershed'},
+  {key:'km',label:'Km',num:true},{key:'dens',label:'Density'},{key:'hab',label:'Habitat'},
+  {key:'wid',label:'Width'},{key:'gen',label:'Genetics'},{key:'origin',label:'Origin'},
+  {key:'nn',label:'Non-natives'},{key:'cls',label:'Class'},{key:'pcur',label:'Persist.',num:true}
+];
+let sortKeys=[{key:'pcur',dir:-1}];
+const headRow=document.getElementById('headRow');
+function renderHead(){
+  headRow.innerHTML = '<th class="sthead" title="Favourite">★</th>' + COLS.map(c=>{
+    const i=sortKeys.findIndex(s=>s.key===c.key); let ind='';
+    if(i>=0){ const num=sortKeys.length>1?`<sup>${i+1}</sup>`:''; ind=`<span class="arrow">${sortKeys[i].dir>0?'▲':'▼'}${num}</span>`; }
+    return `<th data-k="${c.key}" class="${c.num?'num':''}" title="Click to sort · Shift-click to add a secondary sort">${c.label}${ind}</th>`;
+  }).join('');
+  headRow.querySelectorAll('th[data-k]').forEach(th=>th.onclick=(e)=>{
+    const k=th.dataset.k, defDir=(k==='pcur'||k==='km'||k==='dens'||k==='hab'||k==='wid')?-1:1;
+    const ex=sortKeys.find(s=>s.key===k);
+    if(e.shiftKey){ if(ex) ex.dir*=-1; else sortKeys.push({key:k,dir:defDir}); }
+    else { if(sortKeys.length===1 && ex) ex.dir*=-1; else sortKeys=[{key:k,dir:defDir}]; }
+    renderHead(); renderTable();
+  });
+}
+const HABRANK={Poor:1,Fair:2,Good:3,Excellent:4,Unknown:0}, WIDRANK={u:0,s:1,m:2,l:3,x:4};
+function sortVal(r,k){ if(k==='dens') return r.dens; if(k==='hab') return HABRANK[r.hab]??0; if(k==='wid') return WIDRANK[r.wid]??0; return r[k]; }
+function currentFilter(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const g=elGmu.value,h=elHuc.value,d=document.getElementById('f-dens').value,gen=elGen.value,nn=document.getElementById('f-nn').value,wid=document.getElementById('f-wid').value,pmin=+document.getElementById('f-persist').value/100;
+  return ROWS.filter(r=>{
+    if(q && !(r.name.toLowerCase().includes(q)||r.pid.toLowerCase().includes(q)||r.hucName.toLowerCase().includes(q))) return false;
+    if(g && r.gmu!==g) return false; if(h && r.huc!==h) return false;
+    if(d!=='' && r.dens!=+d) return false; if(gen && r.gen!==gen) return false;
+    if(nn==='none' && r.nnHas) return false; if(nn==='present' && !r.nnHas) return false;
+    if(wid && r.wid!==wid) return false; if(r.pcur<pmin) return false;
+    if(favOnly && !favorites.has(r.idx)) return false; return true;
+  });
+}
+const tbody=document.getElementById('tbody');
+function renderTable(){
+  const rows=currentFilter().slice().sort((a,b)=>{
+    for(const s of sortKeys){ let va=sortVal(a,s.key),vb=sortVal(b,s.key);
+      if(typeof va==='string'){va=va.toLowerCase();vb=vb.toLowerCase();}
+      if(va<vb) return -s.dir; if(va>vb) return s.dir; }
+    return 0;
+  });
+  updateCounts(rows);
+  if(!rows.length){ tbody.innerHTML=`<tr><td colspan="${COLS.length+1}" class="empty">${favOnly?'No favourites yet — click a ☆ to star a creek.':'No stream matches these filters. Try clearing one.'}</td></tr>`; return; }
+  tbody.innerHTML = rows.map(r=>`<tr>
+    <td class="stcell"><button class="starbtn ${favorites.has(r.idx)?'on':''}" data-i="${r.idx}" aria-label="Toggle favourite">${favorites.has(r.idx)?'★':'☆'}</button></td>
+    <td><span class="stream-name">${r.name}</span><br><span class="pid">${r.pid}</span></td>
+    <td>${r.gmuName}</td><td>${r.hucName}</td><td class="num km">${r.km.toFixed(1)}</td>
+    <td>${densBars(r.dens)}</td><td class="habq">${r.hab}</td><td class="km">${WID[r.wid]}</td>
+    <td class="genet">${genLabel(r.gen)}</td><td>${r.origin}</td><td>${nnCell(r.nn)}</td>
+    <td><span class="chip ${r.cls==='Core'?'core':'cons'}">${r.cls}</span></td>
+    <td class="num"><span class="persist"><span class="dot" style="background:${persistColor(r.pcur)}"></span>${pct(r.pcur)}</span></td></tr>`).join('');
+  tbody.querySelectorAll('.starbtn').forEach(b=>b.addEventListener('click',()=>{
+    const i=+b.dataset.i; favorites.has(i)?favorites.delete(i):favorites.add(i);
+    saveFavs(); updateFavToggle(); renderTable(); updateMarkers();
+  }));
+}
+const favToggle=document.getElementById('favToggle');
+function updateFavToggle(){ favToggle.textContent=(favOnly?'★ Favourites only':'☆ Favourites')+' ('+favorites.size+')'; favToggle.classList.toggle('active',favOnly); }
+favToggle.onclick=()=>{ favOnly=!favOnly; updateFavToggle(); renderTable(); updateMarkers(); };
+function updateCounts(rows){ const pops=new Set(rows.map(r=>r.pid)); const km=rows.reduce((a,r)=>a+r.km,0);
+  document.getElementById('countN').textContent=rows.length; document.getElementById('countPops').textContent=pops.size; document.getElementById('countKm').textContent=km.toFixed(0); }
+
+/* ---------- Filter wiring ---------- */
+['q','f-gmu','f-huc','f-dens','f-genet','f-nn','f-wid'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',()=>{ if(id==='f-gmu') refreshHucOptions(); renderTable(); updateMarkers(); });
+});
+const persistRange=document.getElementById('f-persist');
+persistRange.addEventListener('input',()=>{ document.getElementById('persistOut').textContent=persistRange.value+'%'; renderTable(); updateMarkers(); });
+document.getElementById('reset').onclick=()=>{
+  document.getElementById('q').value=''; elGmu.value=''; refreshHucOptions(); elHuc.value='';
+  document.getElementById('f-dens').value=''; elGen.value='';
+  document.getElementById('f-nn').value=''; document.getElementById('f-wid').value=''; persistRange.value=0; document.getElementById('persistOut').textContent='0%';
+  renderTable(); updateMarkers();
+};
+
+/* ---------- Leaflet map ---------- */
+let lmap=null, markers={}, traceLayer=null, casingLayer=null, markerGroup=null, rgctTraces=null, colorMode='dots', nhdNames=null;
+function legendHTML(){
+  return `<div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin-bottom:4px">Density (fish/mi)</div>
+  <div class="row"><span class="sw" style="background:#edb200"></span> &gt; 400</div>
+  <div class="row"><span class="sw" style="background:#4ba82f"></span> 151–400</div>
+  <div class="row"><span class="sw" style="background:#43a6f0"></span> 50–150</div>
+  <div class="row"><span class="sw" style="background:#1f4fa0"></span> 0–50</div>
+  <div class="row"><span class="sw" style="background:#8a9099"></span> Unknown</div>`;
+}
+function markerLegendHTML(){
+  return `<div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin-bottom:4px">Marker</div>
+  <div class="row"><span class="sw" style="background:var(--water)"></span> solid = geocoded stream</div>
+  <div class="row"><span class="sw" style="background:#9aa89c;border-style:dashed"></span> faded = approx. location</div>`;
+}
+/* Overlay 1: draw the RGCT populations' own creeks as real USGS NHD centrelines.
+   NHD only labels a flowline where it has a gnis_name, so this covers the named creeks;
+   unnamed-in-NHD ones (Italianos, Yerba, …) are largely covered by the NMDGF overlay. */
+// Build the full-creek features: follow connected NHD segments out from where each population sits,
+// so the whole named creek draws (not a proximity-trimmed stub) while excluding same-name creeks elsewhere.
+function buildRgctFeatures(){
+  const data=window.NHD_TRACES; if(!data||!data.features) return [];
+  const nameRows={}; ROWS.forEach(r=>{ (nameRows[_norm(r.name)]=nameRows[_norm(r.name)]||[]).push(r); });
+  const coordsOf=g=> g.type==='LineString'?g.coordinates:(g.type==='MultiLineString'?[].concat.apply([],g.coordinates):[]);
+  const keyOf=c=>c[0].toFixed(5)+','+c[1].toFixed(5);
+  const endptsOf=g=>{ const es=[]; const lines=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]); lines.forEach(ln=>{ if(ln.length){ es.push(ln[0]); es.push(ln[ln.length-1]); } }); return es; };
+  const DIST=0.25; // keep a creek within ~25 km of its population
+  const out=[];
+  // collect this creek's near-population segments, grouped by name
+  const byName={};
+  data.features.forEach(f=>{
+    const nm=_norm(f.properties&&f.properties.n); const rows=nameRows[nm]; if(!rows) return;
+    const cc=coordsOf(f.geometry); if(!cc.length) return;
+    const s=[cc[0], cc[cc.length>>1], cc[cc.length-1]];
+    const near=rows.filter(r=>{ const a=COORD[r.pid]; if(!a) return false; return s.some(v=>Math.abs(v[1]-a[0])<DIST && Math.abs(v[0]-a[1])<DIST); });
+    if(!near.length) return;
+    (byName[nm]=byName[nm]||[]).push({ g:f.geometry, n:f.properties&&f.properties.n, rows:near.map(r=>r.idx) });
+  });
+  const lineLen=ln=>{ let L=0; for(let k=1;k<ln.length;k++){ const dx=(ln[k][0]-ln[k-1][0])*88,dy=(ln[k][1]-ln[k-1][1])*111; L+=Math.sqrt(dx*dx+dy*dy);} return L; };
+  const MAXB=0.028, LEAFMAX=0.35; // ~3 km bridge cap; peel dangling tips shorter than 0.35 km on very branchy creeks
+  Object.values(byName).forEach(items=>{
+    const allRows=[...new Set([].concat.apply([], items.map(it=>it.rows)))];
+    // connected components (exact shared endpoints)
+    const E=items.map(it=>endptsOf(it.g)); const byk={};
+    E.forEach((es,i)=> es.forEach(c=> (byk[keyOf(c)]=byk[keyOf(c)]||[]).push(i)));
+    const comp=new Array(items.length).fill(-1); let cid=0;
+    for(let i=0;i<items.length;i++){ if(comp[i]!==-1) continue; const q=[i]; comp[i]=cid;
+      while(q.length){ const u=q.pop(); E[u].forEach(c=> (byk[keyOf(c)]||[]).forEach(v=>{ if(comp[v]===-1){comp[v]=cid;q.push(v);} })); } cid++; }
+    // MST bridges linking this creek's pieces (capped so it can't reach a different creek)
+    const bridges=[];
+    if(cid>=2){
+      const ce={}; for(let i=0;i<items.length;i++){ (ce[comp[i]]=ce[comp[i]]||[]).push.apply(ce[comp[i]], E[i]); }
+      const ids=Object.keys(ce).map(Number); const pairs=[];
+      for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){
+        let bd=Infinity,ba=null,bb=null;
+        ce[ids[i]].forEach(a=> ce[ids[j]].forEach(b=>{ const dx=a[0]-b[0],dy=a[1]-b[1]; const d=dx*dx+dy*dy; if(d<bd){bd=d;ba=a;bb=b;} }));
+        pairs.push({i:ids[i],j:ids[j],d:Math.sqrt(bd),a:ba,b:bb});
+      }
+      pairs.sort((x,y)=>x.d-y.d);
+      const parent={}; ids.forEach(id=>parent[id]=id);
+      const find=x=>{ while(parent[x]!==x){ parent[x]=parent[parent[x]]; x=parent[x]; } return x; };
+      pairs.forEach(p=>{ if(p.d>=MAXB) return; const ri=find(p.i),rj=find(p.j); if(ri===rj) return; parent[ri]=rj; bridges.push({a:p.a,b:p.b}); });
+    }
+    // edge list (segments split into their sub-lines, plus bridges)
+    const edges=[];
+    items.forEach(it=>{ const lines=it.g.type==='LineString'?[it.g.coordinates]:(it.g.type==='MultiLineString'?it.g.coordinates:[]);
+      lines.forEach(ln=>{ if(ln.length>=2) edges.push({u:keyOf(ln[0]),v:keyOf(ln[ln.length-1]),geom:{type:'LineString',coordinates:ln},len:lineLen(ln),bridge:false,rows:it.rows}); }); });
+    bridges.forEach(br=> edges.push({u:keyOf(br.a),v:keyOf(br.b),geom:{type:'LineString',coordinates:[br.a,br.b]},len:lineLen([br.a,br.b]),bridge:true,rows:allRows}));
+    // only declutter genuinely dendritic creeks; iteratively peel short dangling tips
+    const alive=edges.map(()=>true);
+    if(edges.length>25){
+      for(let pass=0;pass<4;pass++){
+        const deg={}; edges.forEach((e,i)=>{ if(!alive[i]) return; deg[e.u]=(deg[e.u]||0)+1; deg[e.v]=(deg[e.v]||0)+1; });
+        let ch=false;
+        edges.forEach((e,i)=>{ if(!alive[i]||e.bridge) return; if(e.len<LEAFMAX && (deg[e.u]===1||deg[e.v]===1)){ alive[i]=false; ch=true; } });
+        if(!ch) break;
+      }
+    }
+    edges.forEach((e,i)=>{ if(alive[i]) out.push({type:'Feature', geometry:e.geom, properties:{n:items[0].n, rows:e.rows}}); });
+  });
+  return out;
+}
+function polyToLine(g){
+  if(!g) return g;
+  if(g.type==='Polygon') return { type:'MultiLineString', coordinates:g.coordinates };
+  if(g.type==='MultiPolygon') return { type:'MultiLineString', coordinates:[].concat.apply([], g.coordinates) };
+  return g;
+}
+function loadRgctTraces(group){
+  const feats = buildRgctFeatures();
+  nhdNames = new Set(feats.map(f=>_norm(f.properties&&f.properties.n)));
+  if(!feats.length){ return; }
+  const fc = { type:'FeatureCollection', features:feats };
+  casingLayer = L.geoJSON(fc, { renderer: L.canvas({ pane:'nmPane' }), pane:'nmPane',
+    style: { color:'#12261b', weight:5, opacity:0.55, lineCap:'round' },
+    onEachFeature:(f,l)=>{ l._rows=(f.properties&&f.properties.rows)||[]; } });
+  casingLayer.addTo(group);
+  traceLayer = L.geoJSON(fc, { renderer: L.canvas({ pane:'nmPane' }), pane:'nmPane',
+    style: { color:'#12489e', weight:2.6, opacity:0.95, lineCap:'round' },
+    onEachFeature:(f,l)=>{ l._rows=(f.properties&&f.properties.rows)||[];
+      l.bindPopup('<div class="pp-name">'+((f.properties&&f.properties.n)||'Stream')+'</div><div class="pp-meta">RGCT creek · USGS NHD centreline</div>'); } });
+  traceLayer.addTo(group);
+  lmap.attributionControl.addAttribution('Streams © USGS NHD');
+}
+function traceColor(l){
+  if(colorMode!=='traces') return '#12489e';
+  let d=0; (l._rows||[]).forEach(i=>{ const r=ROWS[i]; if(r && r.dens>d) d=r.dens; });
+  return densColor(d);
+}
+function updateTraces(shown){
+  const cw = colorMode==='traces' ? 3.6 : 2.6;
+  if(casingLayer) casingLayer.eachLayer(l=>{ const on=(l._rows||[]).some(i=>shown.has(i));
+    l.setStyle({ weight: cw+2.4, opacity: on?0.55:0.03 }); });
+  if(traceLayer) traceLayer.eachLayer(l=>{ const on=(l._rows||[]).some(i=>shown.has(i));
+    l.setStyle({ color:traceColor(l), weight: cw, opacity: on?0.98:0.05 }); });
+}
+function applyColorMode(){
+  if(!lmap) return;
+  if(colorMode==='traces'){
+    if(rgctTraces && !lmap.hasLayer(rgctTraces)) rgctTraces.addTo(lmap);
+    if(markerGroup && lmap.hasLayer(markerGroup)) lmap.removeLayer(markerGroup);
+  } else if(markerGroup && !lmap.hasLayer(markerGroup)) markerGroup.addTo(lmap);
+  updateMarkers();
+}
+function nmPopup(p){
+  const g=(...keys)=>{ for(const k of keys){ if(p[k]!=null && p[k]!=='') return p[k]; } return ''; };
+  const name=g('Water_Name','WATER_NAME','NAME')||'Special Trout Water';
+  const info=g('Info','INFO'); const miles=g('Miles','MILES');
+  const trout=g('Trout_present','Trout_Present','TROUT_PRES','Trout');
+  const des=g('Designation','DESIGNATIO'); const reg=g('Pro_Regulations','Regulations','PRO_REGULA');
+  return `<div class="pp-name">${name}</div>`
+    + (info?`<div class="pp-meta">${info}</div>`:'')
+    + ((miles!==''||trout)?`<div class="pp-meta">${miles!==''?miles+' mi':''}${(miles!==''&&trout)?' · ':''}${trout||''}</div>`:'')
+    + (des?`<div class="pp-meta"><b>${des}</b></div>`:'')
+    + (reg?`<div class="pp-approx">${reg}</div>`:'');
+}
+function initMap(){
+  if(lmap) return;
+  lmap = L.map('map',{ zoomControl:true, scrollWheelZoom:true }).setView([36.85,-105.85], 8);
+  const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom:17, attribution:'© <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA) · © OpenStreetMap contributors' });
+  const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Tiles © Esri' });
+  const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:'Tiles © Esri, Maxar, Earthstar Geographics' });
+  const bases = {};
+  let defBase;
+  if (MAPBOX_TOKEN) {
+    const mapbox = L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/outdoors-v12/tiles/{z}/{x}/{y}@2x?access_token='+MAPBOX_TOKEN,
+      { tileSize:512, zoomOffset:-1, maxZoom:18, attribution:'© <a href="https://www.mapbox.com/about/maps/">Mapbox</a> © OpenStreetMap' });
+    bases['Mapbox Outdoors'] = mapbox; defBase = mapbox;
+  }
+  bases['Topographic'] = topo; bases['Esri Topo'] = esriTopo; bases['Satellite'] = esriSat;
+  (defBase || topo).addTo(lmap);
+
+  // Stream overlays, drawn in a pane beneath the markers
+  lmap.createPane('nmPane'); lmap.getPane('nmPane').style.zIndex = 350;
+  rgctTraces = L.layerGroup().addTo(lmap);   // Overlay 1: the populations' creeks (NHD) — on by default
+  const nmStreams = L.layerGroup();                // Overlay 2: NM special waters (NMDGF) — off by default
+  L.control.layers(bases,
+    { 'RGCT stream traces (NHD)': rgctTraces, 'NM Special Trout Waters (NMDGF)': nmStreams },
+    { position:'topright', collapsed:false }).addTo(lmap);
+  loadRgctTraces(rgctTraces);
+  fetch('https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services/Fishing_Waters_Map/FeatureServer/6/query?where=1%3D1&outFields=*&outSR=4326&f=geojson')
+    .then(r=>r.json()).then(gj=>{
+      L.geoJSON(gj, { pane:'nmPane',
+        style:{ color:'#c0161f', weight:1.4, fillColor:'#e5352b', fillOpacity:0.32 },
+        onEachFeature:(f,layer)=> layer.bindPopup(nmPopup(f.properties||{}), {maxWidth:260}) }).addTo(nmStreams);
+      lmap.attributionControl.addAttribution('Special Trout Waters © NM Dept. Game &amp; Fish');
+      // Gap-fill: creeks NMDGF has but NHD doesn't name → borrow NMDGF geometry into the RGCT traces
+      const nameRows={}; ROWS.forEach(r=>{ (nameRows[_norm(r.name)]=nameRows[_norm(r.name)]||[]).push(r); });
+      const ALIASES={ 'gavilan canyon':'gavilan creek', 'canada tio grande':'tio grande', 'rio del las vacas':'rio de las vacas' };
+      const extra=[];
+      (gj.features||[]).forEach(f=>{
+        const p=f.properties||{}; let wn=_norm(p.Water_Name||p.WATER_NAME||p.NAME);
+        let rows=nameRows[wn];
+        if(!rows && ALIASES[wn]){ wn=ALIASES[wn]; rows=nameRows[wn]; }
+        if(!rows) return;
+        if(nhdNames && nhdNames.has(wn)) return;
+        const gl=polyToLine(f.geometry); if(!gl) return;
+        const cc=gl.type==='LineString'?gl.coordinates:(gl.type==='MultiLineString'?[].concat.apply([],gl.coordinates):[]);
+        if(!cc.length) return;
+        const s=[cc[0], cc[cc.length>>1], cc[cc.length-1]];
+        let near=rows.filter(r=>{ const a=COORD[r.pid]; if(!a) return false; return s.some(v=>Math.abs(v[1]-a[0])<0.06 && Math.abs(v[0]-a[1])<0.06); });
+        if(!near.length) near=rows;
+        extra.push({ type:'Feature', geometry:gl, properties:{ n:p.Water_Name||'Stream', rows:near.map(r=>r.idx) } });
+      });
+      if(extra.length && traceLayer && casingLayer){
+        const efc={ type:'FeatureCollection', features:extra };
+        casingLayer.addData(efc); traceLayer.addData(efc); updateMarkers();
+      }
+    }).catch(()=>{});
+  const lg = L.control({position:'bottomleft'}); lg.onAdd=function(){ const d=L.DomUtil.create('div','map-legend'); d.innerHTML=legendHTML(); L.DomEvent.disableClickPropagation(d); return d; }; lg.addTo(lmap);
+  const lg2 = L.control({position:'bottomleft'}); lg2.onAdd=function(){ const d=L.DomUtil.create('div','map-legend'); d.innerHTML=markerLegendHTML(); L.DomEvent.disableClickPropagation(d); return d; }; lg2.addTo(lmap);
+  buildMarkers();
+}
+/* one marker per STREAM (row): each snapped to its own NHD trace, else offset near the population point */
+const SCOORD={}, SNAPPED=new Set(), FADED=new Set();
+function _norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim(); }
+function _nhdByName(){
+  const T=window.NHD_TRACES, byName={}; if(!T||!T.features) return byName;
+  T.features.forEach(f=>{ const nm=_norm(f.properties&&f.properties.n); if(!nm) return; const g=f.geometry; if(!g) return;
+    const lines=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]);
+    (byName[nm]=byName[nm]||[]).push(...lines); });
+  return byName;
+}
+function computeStreamCoords(){
+  const byName=_nhdByName(), perPop={};
+  ROWS.forEach(r=>{
+    const anchor=COORD[r.pid]; if(!anchor){ SCOORD[r.idx]=null; return; }
+    let coord=null; const lines=byName[_norm(r.name)];
+    if(lines){ let best=null,bestD=Infinity;
+      lines.forEach(line=>line.forEach(v=>{ const a=v[1]-anchor[0], b=v[0]-anchor[1], d=a*a+b*b; if(d<bestD){bestD=d;best=v;} }));
+      if(best && bestD < 0.08*0.08){ coord=[best[1],best[0]]; SNAPPED.add(r.idx); }
+    }
+    if(!coord){ const k=(perPop[r.pid]||0); perPop[r.pid]=k+1;
+      const ang=k*2.39963, rr=0.0035*(1+k*0.55);
+      coord=[anchor[0]+Math.sin(ang)*rr, anchor[1]+Math.cos(ang)*rr]; }
+    SCOORD[r.idx]=coord;
+    if(APPROX.has(r.pid) && !SNAPPED.has(r.idx)) FADED.add(r.idx);
+  });
+}
+function streamPopupHTML(r){
+  return `<div class="pp-name">${r.name}</div>`
+    +`<div class="pp-id">${r.pid} · ${r.hucName}</div>`
+    +`<div class="pp-meta">${r.km.toFixed(1)} km · ${DENS[r.dens]} fish/mi · ${r.hab} habitat · ${WID[r.wid]} · ${r.nn==='None'?'no non-natives':r.nn}</div>`
+    +`<div class="pp-meta">${r.cls==='Core'?'Core':'Conservation'} pop. · persistence ${pct(r.pcur)}</div>`
+    +(SNAPPED.has(r.idx)?'<div class="pp-approx">✓ on its NHD stream trace</div>':(FADED.has(r.idx)?'<div class="pp-approx">≈ approximate location</div>':''));
+}
+function buildMarkers(){
+  computeStreamCoords();
+  markerGroup = L.layerGroup();
+  ROWS.forEach(r=>{
+    const ll=SCOORD[r.idx]; if(!ll) return; const faded=FADED.has(r.idx);
+    const m=L.circleMarker(ll,{ radius:5, color:getCss('--border'), weight:1.8,
+      fillColor:densColor(r.dens), fillOpacity:faded?0.5:0.92, dashArray:faded?'2 3':null });
+    m.bindPopup(streamPopupHTML(r));
+    m.on('click',()=>selectPop(r.pid));
+    markers[r.idx]=m; markerGroup.addLayer(m);
+  });
+  markerGroup.addTo(lmap);
+}
+function updateMarkers(){
+  if(!lmap) return;
+  const shown=new Set(currentFilter().map(r=>r.idx));
+  ROWS.forEach(r=>{ const m=markers[r.idx]; if(!m) return; const on=shown.has(r.idx);
+    m.setStyle({ fillOpacity: on ? (FADED.has(r.idx)?0.55:0.92) : 0.08, opacity: on?1:0.12 }); });
+  updateTraces(shown);
+}
+function selectPop(pid){ renderInfo(pid); }
+function renderInfo(pid){
+  const p=P.find(x=>x.id===pid), card=document.getElementById('infoCard');
+  if(!p){ card.innerHTML=`<div class="info-empty">Click a population on the map to see its detail.</div>`; return; }
+  const times=[['Now',p.p[0]],['2040s',p.p[1]],['2080s',p.p[2]]];
+  card.innerHTML=`
+   <div class="info-head"><div class="pid2">${p.id}</div><h3>${p.hucName} · ${p.id.slice(-5)}</h3>
+     <div class="metatags"><span class="chip ${p.cls==='Core'?'core':'cons'}">${p.cls==='Core'?'Core (≥99%)':'Conservation'}</span><span class="chip" style="background:var(--card)">${p.gmuName}</span></div></div>
+   <div class="info-body">
+     <dl class="kv">
+       <dt>Occupied length</dt><dd>${p.km.toFixed(1)} km</dd><dt>Segments</dt><dd>${p.s.length}</dd>
+       <dt>Connectivity</dt><dd>${p.conn}</dd><dt>Disease risk</dt><dd>${p.dis}</dd>
+       <dt>Hybridization</dt><dd>${p.hyb}</dd><dt>Non-native fish</dt><dd>${p.hasNN?'<span class="nn-yes">Present</span>':'<span class="nn-no">Absent</span>'}</dd></dl>
+     <div class="persist-track">${times.map(([lab,v])=>`<div class="prow"><span class="plab">${lab}</span><span class="pbar"><span style="width:${Math.max(2,v*100)}%;background:${persistColor(v)}"></span></span><span class="pval">${pct(v)}</span></div>`).join('')}</div>
+     <div class="info-streams"><h4>Occupied streams</h4>${p.s.map(st=>`<div class="strow"><span class="sn">${st[0]}</span><span class="sk">${st[2].toFixed(1)} km</span><span class="sd">${genLabel(st[4])} · ${DENS[st[5]]} fish/mi · ${st[6]} habitat · ${WID[st[7]]} · ${st[8]==='None'?'no non-natives':st[8]}</span></div>`).join('')}</div>
+   </div>`;
+}
+
+/* ---------- View toggle ---------- */
+const tabTable=document.getElementById('tab-table'), tabMap=document.getElementById('tab-map');
+function setView(v){
+  const t=v==='table';
+  tabTable.setAttribute('aria-selected',t); tabMap.setAttribute('aria-selected',!t);
+  document.getElementById('view-table').hidden=!t; document.getElementById('view-map').hidden=t;
+  if(!t){ initMap(); setTimeout(()=>{ lmap.invalidateSize(); updateMarkers(); }, 30); }
+}
+tabTable.onclick=()=>setView('table'); tabMap.onclick=()=>setView('map');
+
+const expandBtn=document.getElementById('expandBtn');
+expandBtn.onclick=()=>{
+  const shell=document.querySelector('.map-shell');
+  const on=shell.classList.toggle('expanded');
+  expandBtn.textContent = on ? '⤡ Shrink map' : '⤢ Expand map';
+  if(lmap) setTimeout(()=>lmap.invalidateSize(),60);
+};
+const styleBtn=document.getElementById('styleBtn');
+styleBtn.onclick=()=>{
+  colorMode = colorMode==='dots' ? 'traces' : 'dots';
+  styleBtn.textContent = colorMode==='dots' ? '〰 Colour the streams' : '◉ Show dots';
+  styleBtn.classList.toggle('active', colorMode==='traces');
+  applyColorMode();
+};
+
+/* ---------- Init ---------- */
+renderHead(); renderTable(); updateFavToggle();
+</script>
+</body>
+</html>
