@@ -196,29 +196,29 @@
   </section>
 
   <section id="view-map" hidden>
-    <div class="map-toolbar"><span id="favStat" class="map-stat"></span><button id="favFit" class="reset">◎ Frame favourites</button><button id="styleBtn" class="reset">〰 Colour the streams</button><button id="expandBtn" class="reset">⤢ Expand map</button></div>
+    <div class="map-toolbar"><span id="favStat" class="map-stat"></span><button id="favFit" class="reset">◎ Frame favourites</button><button id="styleBtn" class="reset">〰 Colour reaches</button><button id="expandBtn" class="reset">⤢ Expand map</button></div>
     <div class="map-shell">
       <div class="map-card"><div id="map"></div></div>
-      <div class="info-card" id="infoCard"><div class="info-empty">Click a stream on the map to see its population's streams, genetics, and persistence outlook.</div></div>
+      <div class="info-card" id="infoCard"><div class="info-empty">Click an occupied reach or marker to see its population's streams, genetics, and persistence outlook.</div></div>
     </div>
     <details class="disclose sun map-note">
       <summary>📍 How the markers &amp; stream traces are placed</summary>
-      <div class="disclose-body">Markers are <b>geocoded to the named stream</b> via OpenStreetMap and the USGS GNIS gazetteer — each solid dot sits on (or at the mouth of) its actual creek. A minority of small tributaries aren't in either gazetteer; those show as faded/dashed dots placed beside a mapped neighbour in the same drainage. Points mark the stream, not the exact occupied reach. Colour = population density (highest fish/mi among its streams). Two independent stream overlays in the layer switcher (top-right): the blue <b>RGCT stream traces</b> = each population's creeks — the full USGS NHD centreline for every <i>named</i> creek (click for its name; the population occupies part of it — see the reach's <b>Km</b>), plus the small forks and tributaries that are unnamed in the national hydrography data, traced from the RGCT Conservation Portfolio (Trout Unlimited) and shown the same way (their popup names the population's reach). Red <b>NM Special Trout Waters</b> = NMDGF designated reaches. Toggle either; click a stream for details.</div>
+      <div class="disclose-body">Mapped lines are the <b>occupied reaches drawn in Appendix A of the 2016 assessment</b>, extracted from the report's georeferenced vector map layer. They are not whole named creeks and NHD lines are never substituted for occupied habitat. Every trace records its conservation-population ID, assignment confidence, provenance, and any boundary ambiguity. The mapped linework is strong evidence for the occupied network, but population boundaries and endpoints remain map-derived unless an official agency event is identified. The PDF associates lines with populations, not every component-stream row, so a stream-row filter displays that row's population network; other networks remain faint as non-clickable context. Markers are placed on those 2016 reaches: solid markers also have a nearby same-name NHD match; faded markers are representative population-level positions. Red <b>NM Special Trout Waters</b> are a separate, current NMDGF regulatory comparison layer and never fill RGCT gaps.</div>
     </details>
   </section>
 
   <details class="disclose foot-note">
     <summary>📚 Sources &amp; data notes</summary>
     <div class="disclose-body">
-    Compiled from the appendices of <b>Range-Wide Status of Rio Grande Cutthroat Trout (Oncorhynchus clarkii virginalis): 2016</b> — Bakevich, Paggen &amp; Felt, 2019, NM Dept. of Game &amp; Fish and Colorado Parks &amp; Wildlife. Persistence from the Zeigler et al. Bayesian network (Appendix B). Named stream courses from USGS NHD; occupied-habitat reaches (incl. unnamed forks) from the <b>RGCT Conservation Portfolio</b> (Trout Unlimited). Basemaps: Mapbox, OpenTopoMap (CC-BY-SA) &amp; Esri. Non-native codes: BRK = brook trout, BRN = brown trout, RBT = rainbow trout, WS = white sucker.
+    Compiled from the appendices of <a href="https://wildlife.dgf.nm.gov/download/rgct-status-assessment-2016/" target="_blank" rel="noopener"><b>Range-Wide Status of Rio Grande Cutthroat Trout (Oncorhynchus clarkii virginalis): 2016</b></a> — Bakevich, Paggen &amp; Felt, 2019, NM Dept. of Game &amp; Fish and Colorado Parks &amp; Wildlife. Persistence is from the Zeigler et al. Bayesian network (Appendix B). Occupied reaches are a reproducible reconstruction of the GeoPDF's Appendix A vectors; legacy population geometry helps attribute CPIDs, and named NHD lines only corroborate marker placement. This is <b>not</b> an export of the unpublished interagency database. See <a href="DATA_SOURCES.md" target="_blank" rel="noopener">data sources and provenance</a> for methods, limitations, and reuse cautions. Basemaps: Mapbox, OpenTopoMap (CC-BY-SA) &amp; Esri. Non-native codes: BRK = brook trout, BRN = brown trout, RBT = rainbow trout, WS = white sucker.
     </div>
   </details>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
   integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="nhd_traces.js"></script><!-- embedded USGS NHD centrelines for the RGCT creeks -->
-<script src="rgct_portfolio.js"></script><!-- per-population occupied-habitat geometry (RGCT Conservation Portfolio) — fill layer for reaches unnamed in NHD -->
+<script src="nhd_traces.js"></script><!-- same-name marker assistance only; never rendered as occupied habitat -->
+<script src="rgct_2016_traces.js"></script><!-- sole rendered RGCT occupied-reach geometry -->
 
 <script>
 /* ===== Paste your Mapbox PUBLIC token (starts with "pk.") between the quotes below ===== */
@@ -231,14 +231,6 @@ const HUC = { "11080001":"Canadian Headwaters","11080002":"Cimarron","11080004":
 const GEN = { U:"Unaltered (<1%)", A:">1–10%", B:">10–20%", NU:"Suspected unaltered", NH:"Suspected hybridized", NA:"Not applicable", UN:"Unknown" };
 const DENS = { 0:"Unknown", 1:"0–50", 2:"50–150", 3:"151–400", 4:">400" };
 const WID = { s:"<5 ft", m:"5–10 ft", l:"10–15 ft", x:"15–20 ft", u:"Unknown" };
-
-/* Approximate real lat/long centroids for each HUC8 (decimal degrees). Populations are spread around these. */
-const HUCLL = {
- "13010001":[37.82,-106.75],"13010002":[37.40,-105.45],"13010003":[37.74,-105.52],"13010004":[38.02,-106.45],"13010005":[37.10,-106.30],
- "11080001":[36.86,-105.10],"11080002":[36.72,-105.08],"11080004":[35.95,-105.35],
- "13020101":[36.52,-105.52],"13020102":[36.50,-106.45],"13020201":[35.80,-106.30],"13020202":[35.92,-106.62],"13020204":[35.98,-106.85],
- "13060001":[35.85,-105.65],"13060005":[33.55,-105.42]
-};
 
 const P = [
 {id:"11080001cp001",gmu:"CAN",huc:"11080001",cls:"Cons",conn:"Moderately networked",dis:"Significant (sympatric)",hyb:"None",mig:"Resident",p:[.573,.094,.029],s:[
@@ -390,60 +382,30 @@ P.forEach(p=>{
 const ROWS = []; let _ri=0;
 P.forEach(p=> p.s.forEach(st=>{
   const nn = st[8];
-  ROWS.push({ idx:_ri++, pid:p.id, gmu:p.gmu, gmuName:p.gmuName, huc:p.huc, hucName:p.hucName, cls:p.cls, pcur:p.p[0],
+  ROWS.push({ idx:_ri++, pid:p.id, fishId:p.huc+st[1], streamCode:st[1], gmu:p.gmu, gmuName:p.gmuName, huc:p.huc, hucName:p.hucName, cls:p.cls, pcur:p.p[0],
     name:st[0], km:st[2], origin:st[3], gen:st[4], dens:st[5], hab:st[6], wid:st[7], nn:nn, nnHas:(nn!=="None"&&nn!=="Unknown") });
 }));
+const ROWIDX_BY_PID = {};
+ROWS.forEach(r=>(ROWIDX_BY_PID[r.pid] ||= []).push(r.idx));
+function traceCpids(f){
+  const p=f.properties||{}, values=[];
+  if(p.cpid!=null) values.push(p.cpid);
+  if(Array.isArray(p.associated_cpids)) values.push(...p.associated_cpids);
+  return [...new Set(values.map(v=>String(v).trim()).filter(Boolean))];
+}
+function traceRows(f){
+  const rows=[];
+  traceCpids(f).forEach(pid=>rows.push(...(ROWIDX_BY_PID[pid]||[])));
+  return [...new Set(rows)];
+}
+function lineParts(g){
+  return g?.type==='LineString' ? [g.coordinates]
+    : g?.type==='MultiLineString' ? g.coordinates : [];
+}
 /* favourites (per stream, persisted in the browser) */
 let favorites = new Set(); try{ favorites = new Set(JSON.parse(localStorage.getItem('rgct-favs')||'[]')); }catch(e){}
 let favOnly = false;
 function saveFavs(){ try{ localStorage.setItem('rgct-favs', JSON.stringify([...favorites])); }catch(e){} }
-/* Real coordinates. Most are geocoded to the named stream via OpenStreetMap
-   (representative point) or the USGS GNIS "Streams (Mouth)" layer. A minority of
-   small tributaries are not in either gazetteer; those are listed in APPROX and
-   placed next to a confirmed neighbouring population in the same drainage. */
-const GEO = {
-"11080001cp001":[36.7774,-104.8597],"11080001cp002":[37.0121,-105.1355],"11080001cp003":[36.9252,-105.0776],
-"11080002cp001":[36.7781,-105.0999],"11080002cp002":[36.6234,-105.0811],"11080002cp003":[36.6831,-105.1402],"11080002cp005":[36.5071,-105.1586],
-"11080004cp001":[36.2150,-105.3600],"11080004cp002":[36.2120,-105.3550],"11080004cp003":[35.9232,-105.3506],"11080004cp004":[35.9275,-105.3503],
-"13010001cp002":[37.7702,-106.6895],
-"13010002cp001":[37.6660,-106.3462],"13010002cp002":[37.4231,-106.1667],"13010002cp003":[37.37002,-106.43304],"13010002cp004":[37.3226,-106.3804],
-"13010002cp005":[37.2586,-106.3607],"13010002cp006":[37.0464,-105.4233],"13010002cp007":[37.0333,-105.3033],"13010002cp008":[37.0400,-105.3100],
-"13010002cp009":[37.0858,-105.3673],"13010002cp010":[37.0873,-105.2801],"13010002cp011":[37.1263,-105.3616],"13010002cp012":[37.3907,-105.5364],
-"13010002cp014":[37.3893,-105.1843],"13010002cp015":[37.4567,-105.2928],"13010002cp016":[37.5584,-105.2896],"13010002cp017":[37.5766,-105.4680],
-"13010002cp018":[37.0520,-105.4170],"13010002cp019":[37.0920,-105.3600],"13010002cp020":[37.0810,-105.2860],"13010002cp021":[37.5589,-105.2896],
-"13010002cp022":[37.1653,-105.1736],"13010002cp023":[37.1804,-105.2114],"13010002cp024":[37.5650,-105.2830],
-"13010003cp001":[37.8562,-105.4847],
-"13010004cp001":[37.8800,-106.7242],"13010004cp002":[38.1900,-106.5124],"13010004cp003":[38.1641,-106.3096],"13010004cp004":[38.3186,-106.2790],
-"13010004cp006":[38.0050,-106.4300],"13010004cp007":[38.0099,-106.4378],"13010004cp010":[37.9050,-106.3934],"13010004cp011":[37.9540,-106.5191],"13010004cp012":[37.8982,-106.4668],
-"13010005cp001":[36.8046,-106.2102],"13010005cp002":[36.8100,-106.2160],"13010005cp003":[36.8209,-106.2603],"13010005cp004":[36.8133,-106.2401],
-"13010005cp006":[37.0096,-106.3383],"13010005cp007":[37.3250,-106.5180],"13010005cp008":[37.3300,-106.5250],"13010005cp009":[36.9981,-106.0356],"13010005cp010":[37.0062,-106.3560],
-"13020101cp001":[36.8930,-105.4253],"13020101cp002":[36.8980,-105.4180],"13020101cp003":[36.8650,-105.2860],"13020101cp004":[36.8710,-105.2710],
-"13020101cp005":[36.85152,-105.31781],"13020101cp006":[36.7904,-105.2894],"13020101cp007":[36.80937,-105.32722],"13020101cp008":[36.5644,-105.1047],
-"13020101cp009":[36.7335,-105.4775],"13020101cp010":[36.6449,-105.5179],"13020101cp011":[36.6600,-105.5050],"13020101cp012":[36.5842,-105.6950],
-"13020101cp013":[36.5913,-105.5378],"13020101cp015":[36.6089,-105.5158],"13020101cp016":[36.6059,-105.4733],"13020101cp017":[36.5375,-105.4542],
-"13020101cp018":[36.3717,-105.3736],"13020101cp019":[36.2745,-105.4136],"13020101cp020":[36.2611,-105.4461],"13020101cp021":[36.2284,-105.4300],
-"13020101cp022":[36.17498,-105.43467],"13020101cp023":[36.1427,-105.4576],"13020101cp024":[36.12373,-105.60673],"13020101cp025":[36.0931,-105.4945],
-"13020101cp026":[36.0350,-105.5000],"13020101cp027":[36.0145,-105.5779],"13020101cp028":[36.0100,-105.5600],"13020101cp029":[36.0200,-105.5900],
-"13020101cp030":[36.0833,-105.7214],"13020101cp031":[36.0004,-105.6501],"13020101cp032":[35.9982,-105.8904],"13020101cp034":[35.9761,-105.7908],
-"13020101cp035":[36.0820,-105.6086],"13020101cp036":[35.9550,-105.7300],"13020101cp037":[35.9479,-105.7658],"13020101cp038":[35.9450,-105.7800],
-"13020101cp040":[35.9383,-105.7613],"13020101cp041":[36.8942,-105.2600],"13020101cp042":[36.7950,-105.3100],"13020101cp043":[36.8700,-105.2550],
-"13020101cp044":[36.91489,-105.2959],"13020101cp045":[36.44325,-105.13828],
-"13020102cp001":[36.9588,-106.6353],"13020102cp002":[36.8875,-106.5795],"13020102cp003":[36.88147,-106.44848],"13020102cp004":[36.6481,-106.2281],
-"13020102cp005":[36.5255,-106.3298],"13020102cp006":[36.3437,-106.1880],"13020102cp007":[36.3500,-106.1950],"13020102cp008":[36.1846,-106.4381],
-"13020102cp009":[36.1666,-106.4258],"13020102cp010":[36.0608,-106.2515],"13020102cp011":[36.9384,-106.4921],"13020102cp012":[36.9450,-106.4850],"13020102cp016":[36.0743,-106.4908],
-"13020201cp001":[35.7746,-106.3462],"13020201cp002":[35.7900,-106.3600],
-"13020202cp001":[35.9111,-106.7114],"13020202cp002":[35.9920,-106.7942],"13020202cp003":[35.8198,-106.7881],
-"13020204cp001":[36.0999,-106.9630],"13020204cp002":[36.0647,-106.9596],"13020204cp003":[35.9922,-106.9824],
-"13060001cp001":[35.8621,-105.5827],"13060001cp002":[35.8550,-105.5900],"13060001cp003":[35.9153,-105.5584],"13060001cp004":[35.7105,-105.6918],
-"13060001cp005":[35.9386,-105.5908],"13060001cp006":[35.8561,-105.5875],"13060001cp007":[35.8331,-105.6587],"13060001cp008":[35.8580,-105.7079],
-"13060001cp009":[35.7085,-105.7366],"13060001cp010":[35.6589,-105.6891],"13060001cp011":[35.8009,-105.5842],
-"13060005cp001":[33.5500,-105.4000]
-};
-/* Populations placed next to a mapped neighbour (not directly geocoded) */
-const APPROX = new Set(["13010002cp008","13010002cp018","13010002cp019","13010002cp020","13010002cp024","13010004cp006","13020101cp002","13020101cp011","13020101cp026","13020101cp028","13020101cp029","13020101cp036","13020101cp038","13020101cp043","13020102cp007","13020102cp012","13020201cp002","13060001cp002"]);
-const COORD = {};
-P.forEach(p=>{ COORD[p.id] = GEO[p.id] || HUCLL[p.huc]; });
-
 /* ---------- Helpers ---------- */
 function persistColor(v){ if(v<0.25) return getCss('--bad'); if(v<0.50) return getCss('--warn'); if(v<0.75) return '#7fae4b'; return getCss('--good'); }
 function densColor(rank){ return ['#8a9099','#1f4fa0','#43a6f0','#4ba82f','#edb200'][rank] || '#8a9099'; }
@@ -544,149 +506,84 @@ document.getElementById('reset').onclick=()=>{
 };
 
 /* ---------- Leaflet map ---------- */
-let lmap=null, markers={}, traceLayer=null, casingLayer=null, markerGroup=null, rgctTraces=null, colorMode='dots', nhdNames=null, hiGid=null, lastShown=null;
-const PORTBY={}; (window.RGCT_PORTFOLIO&&RGCT_PORTFOLIO.features||[]).forEach(f=>{ const cpid=f.properties&&f.properties.cpid; if(cpid) PORTBY[cpid]=f.geometry; });
+let lmap=null, markers={}, traceLayer=null, markerGroup=null, rgctTraces=null, colorMode='dots', hiGid=null, lastShown=null;
+const TRACE_LINES_BY_PID={}, TRACE_FEATURE_BY_PID={};
+(window.RGCT_2016_TRACES?.features||[]).forEach(f=>{
+  traceCpids(f).forEach(pid=>{
+    (TRACE_LINES_BY_PID[pid] ||= []).push(...lineParts(f.geometry));
+    TRACE_FEATURE_BY_PID[pid] ||= f;
+  });
+});
+function _esc(v){ return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function legendHTML(){
-  return `<div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin-bottom:4px">Density (fish/mi)</div>
+  return `<div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin-bottom:4px">Population maximum density (fish/mi)</div>
   <div class="row"><span class="sw" style="background:#edb200"></span> &gt; 400</div>
   <div class="row"><span class="sw" style="background:#4ba82f"></span> 151–400</div>
   <div class="row"><span class="sw" style="background:#43a6f0"></span> 50–150</div>
   <div class="row"><span class="sw" style="background:#1f4fa0"></span> 0–50</div>
-  <div class="row"><span class="sw" style="background:#8a9099"></span> Unknown</div>`;
+  <div class="row"><span class="sw" style="background:#8a9099"></span> Unknown</div>
+  <div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin:7px 0 3px">Trace assignment</div>
+  <div class="row"><span style="width:16px;border-top:3px solid #12489e"></span> solid = high/medium</div>
+  <div class="row"><span style="width:16px;border-top:3px dashed #12489e"></span> dashed = low</div>`;
 }
 function markerLegendHTML(){
   return `<div style="font-weight:900;text-transform:uppercase;font-size:10px;letter-spacing:.04em;margin-bottom:4px">Marker</div>
-  <div class="row"><span class="sw" style="background:var(--water)"></span> solid = geocoded stream</div>
-  <div class="row"><span class="sw" style="background:#9aa89c;border-style:dashed"></span> faded = approx. location</div>`;
-}
-/* Overlay 1: draw the RGCT populations' own creeks as real USGS NHD centrelines.
-   NHD only labels a flowline where it has a gnis_name, so this covers the named creeks;
-   unnamed-in-NHD ones (Italianos, Yerba, …) are largely covered by the NMDGF overlay. */
-// Build the full-creek features: follow connected NHD segments out from where each population sits,
-// so the whole named creek draws (not a proximity-trimmed stub) while excluding same-name creeks elsewhere.
-function buildRgctFeatures(){
-  const data=window.NHD_TRACES; if(!data||!data.features) return [];
-  const nameRows={}; ROWS.forEach(r=>{ (nameRows[_norm(r.name)]=nameRows[_norm(r.name)]||[]).push(r); });
-  const coordsOf=g=> g.type==='LineString'?g.coordinates:(g.type==='MultiLineString'?[].concat.apply([],g.coordinates):[]);
-  const keyOf=c=>c[0].toFixed(5)+','+c[1].toFixed(5);
-  const endptsOf=g=>{ const es=[]; const lines=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]); lines.forEach(ln=>{ if(ln.length){ es.push(ln[0]); es.push(ln[ln.length-1]); } }); return es; };
-  const DIST=0.25; // keep a creek within ~25 km of its population
-  const out=[];
-  // collect this creek's near-population segments, grouped by name
-  const byName={};
-  data.features.forEach(f=>{
-    const nm=_norm(f.properties&&f.properties.n); const rows=nameRows[nm]; if(!rows) return;
-    const cc=coordsOf(f.geometry); if(!cc.length) return;
-    const s=[cc[0], cc[cc.length>>1], cc[cc.length-1]];
-    const near=rows.filter(r=>{ const a=COORD[r.pid]; if(!a) return false; return s.some(v=>Math.abs(v[1]-a[0])<DIST && Math.abs(v[0]-a[1])<DIST); });
-    if(!near.length) return;
-    (byName[nm]=byName[nm]||[]).push({ g:f.geometry, n:f.properties&&f.properties.n, rows:near.map(r=>r.idx) });
-  });
-  const lineLen=ln=>{ let L=0; for(let k=1;k<ln.length;k++){ const dx=(ln[k][0]-ln[k-1][0])*88,dy=(ln[k][1]-ln[k-1][1])*111; L+=Math.sqrt(dx*dx+dy*dy);} return L; };
-  const MAXB=0.028, LEAFMAX=0.35; // ~3 km bridge cap; peel dangling tips shorter than 0.35 km on very branchy creeks
-  Object.values(byName).forEach(items=>{
-    const allRows=[...new Set([].concat.apply([], items.map(it=>it.rows)))];
-    // connected components (exact shared endpoints)
-    const E=items.map(it=>endptsOf(it.g)); const byk={};
-    E.forEach((es,i)=> es.forEach(c=> (byk[keyOf(c)]=byk[keyOf(c)]||[]).push(i)));
-    const comp=new Array(items.length).fill(-1); let cid=0;
-    for(let i=0;i<items.length;i++){ if(comp[i]!==-1) continue; const q=[i]; comp[i]=cid;
-      while(q.length){ const u=q.pop(); E[u].forEach(c=> (byk[keyOf(c)]||[]).forEach(v=>{ if(comp[v]===-1){comp[v]=cid;q.push(v);} })); } cid++; }
-    // MST bridges linking this creek's pieces (capped so it can't reach a different creek)
-    const bridges=[];
-    if(cid>=2){
-      const ce={}; for(let i=0;i<items.length;i++){ (ce[comp[i]]=ce[comp[i]]||[]).push.apply(ce[comp[i]], E[i]); }
-      const ids=Object.keys(ce).map(Number); const pairs=[];
-      for(let i=0;i<ids.length;i++) for(let j=i+1;j<ids.length;j++){
-        let bd=Infinity,ba=null,bb=null;
-        ce[ids[i]].forEach(a=> ce[ids[j]].forEach(b=>{ const dx=a[0]-b[0],dy=a[1]-b[1]; const d=dx*dx+dy*dy; if(d<bd){bd=d;ba=a;bb=b;} }));
-        pairs.push({i:ids[i],j:ids[j],d:Math.sqrt(bd),a:ba,b:bb});
-      }
-      pairs.sort((x,y)=>x.d-y.d);
-      const parent={}; ids.forEach(id=>parent[id]=id);
-      const find=x=>{ while(parent[x]!==x){ parent[x]=parent[parent[x]]; x=parent[x]; } return x; };
-      pairs.forEach(p=>{ if(p.d>=MAXB) return; const ri=find(p.i),rj=find(p.j); if(ri===rj) return; parent[ri]=rj; bridges.push({a:p.a,b:p.b}); });
-    }
-    // edge list (segments split into their sub-lines, plus bridges)
-    const edges=[];
-    items.forEach(it=>{ const lines=it.g.type==='LineString'?[it.g.coordinates]:(it.g.type==='MultiLineString'?it.g.coordinates:[]);
-      lines.forEach(ln=>{ if(ln.length>=2) edges.push({u:keyOf(ln[0]),v:keyOf(ln[ln.length-1]),geom:{type:'LineString',coordinates:ln},len:lineLen(ln),bridge:false,rows:it.rows}); }); });
-    bridges.forEach(br=> edges.push({u:keyOf(br.a),v:keyOf(br.b),geom:{type:'LineString',coordinates:[br.a,br.b]},len:lineLen([br.a,br.b]),bridge:true,rows:allRows}));
-    // Treat each fully-connected creek as ONE stream: union the population rows across all its
-    // segments so it colours by its best (max) density and dims as a single unit — not per-reach.
-    // Same-name creeks that are physically separate (different components) keep their own rows.
-    { const uf={}; const F=x=>{ while(uf[x]!==x){ uf[x]=uf[uf[x]]; x=uf[x]; } return x; };
-      edges.forEach(e=>{ if(uf[e.u]===undefined)uf[e.u]=e.u; if(uf[e.v]===undefined)uf[e.v]=e.v; });
-      edges.forEach(e=>{ const a=F(e.u),b=F(e.v); if(a!==b) uf[a]=b; });
-      const grp={}; edges.forEach(e=>{ const g=F(e.u); (grp[g]=grp[g]||new Set()); (e.rows||[]).forEach(r=>grp[g].add(r)); });
-      const cache={}; edges.forEach(e=>{ const g=F(e.u); if(!cache[g]) cache[g]=Array.from(grp[g]); e.rows=cache[g]; }); }
-    // only declutter genuinely dendritic creeks; iteratively peel short dangling tips
-    const alive=edges.map(()=>true);
-    if(edges.length>25){
-      for(let pass=0;pass<4;pass++){
-        const deg={}; edges.forEach((e,i)=>{ if(!alive[i]) return; deg[e.u]=(deg[e.u]||0)+1; deg[e.v]=(deg[e.v]||0)+1; });
-        let ch=false;
-        edges.forEach((e,i)=>{ if(!alive[i]||e.bridge) return; if(e.len<LEAFMAX && (deg[e.u]===1||deg[e.v]===1)){ alive[i]=false; ch=true; } });
-        if(!ch) break;
-      }
-    }
-    edges.forEach((e,i)=>{ if(alive[i]) out.push({type:'Feature', geometry:e.geom, properties:{n:items[0].n, rows:e.rows}}); });
-  });
-  return out;
-}
-function polyToLine(g){
-  if(!g) return g;
-  if(g.type==='Polygon') return { type:'MultiLineString', coordinates:g.coordinates };
-  if(g.type==='MultiPolygon') return { type:'MultiLineString', coordinates:[].concat.apply([], g.coordinates) };
-  return g;
+  <div class="row"><span class="sw" style="background:var(--water)"></span> solid = same-name stream match</div>
+  <div class="row"><span class="sw" style="background:#9aa89c;border-style:dashed"></span> faded = population-level position</div>`;
 }
 function loadRgctTraces(group){
-  const feats = buildRgctFeatures();
-  nhdNames = new Set(feats.map(f=>_norm(f.properties&&f.properties.n)));
-  // Fold in the occupied-reach forks/tributaries that NHD leaves unnamed (from the
-  // RGCT Conservation Portfolio) as ordinary trace features — same layer, same style,
-  // each carrying the population's still-undrawn stream rows so they filter/dim identically.
-  const drawnIdx = new Set(); feats.forEach(f=>(f.properties.rows||[]).forEach(i=>drawnIdx.add(i)));
-  const extra = buildPortfolioExtra(feats, drawnIdx);
-  const allFeats = feats.concat(extra);
-  if(!allFeats.length){ return; }
-  const fc = { type:'FeatureCollection', features:allFeats };
-  casingLayer = L.geoJSON(fc, { renderer: L.canvas({ pane:'nmPane' }), pane:'nmPane',
-    style: { color:'#12261b', weight:5, opacity:0.55, lineCap:'round' },
-    onEachFeature:(f,l)=>{ l._rows=(f.properties&&f.properties.rows)||[]; l._gid=l._rows.join(','); } });
-  casingLayer.addTo(group);
-  traceLayer = L.geoJSON(fc, { renderer: L.canvas({ pane:'nmPane' }), pane:'nmPane',
-    style: { color:'#12489e', weight:2.6, opacity:0.95, lineCap:'round' },
-    onEachFeature:(f,l)=>{ const pr=f.properties||{}; l._rows=pr.rows||[]; l._gid=l._rows.join(',');
-      if(pr.extra) l.bindPopup('<div class="pp-name">'+pr.label+'</div><div class="pp-meta">Occupied reach · unnamed in NHD · RGCT Conservation Portfolio</div>', {maxWidth:280});
-      else l.bindPopup('<div class="pp-name">'+(pr.n||'Stream')+'</div><div class="pp-meta">RGCT creek · USGS NHD centreline</div>');
-      l.on('click',()=>{ hiGid=l._gid; updateTraces(lastShown||new Set(ROWS.map(r=>r.idx))); }); } });
-  traceLayer.addTo(group);
-  lmap.attributionControl.addAttribution('Streams © USGS NHD · occupied reaches © RGCT Conservation Portfolio (Trout Unlimited)');
-}
-// For each population, add the portfolio's occupied reaches that aren't already covered by a
-// named NHD trace — i.e. the small forks/tribs unnamed in NHD. Attributed to the population's
-// undrawn stream rows (never renamed as a specific creek, so no main-as-trib mislabel).
-function buildPortfolioExtra(feats, drawnIdx){
-  const out=[];
-  const rowsByPid={}; ROWS.forEach(r=>{ (rowsByPid[r.pid]=rowsByPid[r.pid]||[]).push(r); });
-  const coordsOf=g=> g.type==='LineString'?g.coordinates:(g.type==='MultiLineString'?[].concat.apply([],g.coordinates):[]);
-  const ptsByPid={};
-  feats.forEach(f=>{ const pids=new Set((f.properties.rows||[]).map(i=>ROWS[i]&&ROWS[i].pid)); const cc=coordsOf(f.geometry);
-    pids.forEach(pid=>{ if(pid) (ptsByPid[pid]=ptsByPid[pid]||[]).push.apply(ptsByPid[pid], cc); }); });
-  const nearDrawn=(c,pts)=>{ for(let k=0;k<pts.length;k++){ if(Math.abs(pts[k][0]-c[0])<0.0009 && Math.abs(pts[k][1]-c[1])<0.0009) return true; } return false; };
-  P.forEach(p=>{
-    const geom=PORTBY[p.id]; if(!geom) return;
-    const undrawn=(rowsByPid[p.id]||[]).filter(r=> !drawnIdx.has(r.idx));
-    if(!undrawn.length) return;
-    const dpts=ptsByPid[p.id]||[];
-    const lines = geom.type==='MultiLineString'?geom.coordinates:(geom.type==='LineString'?[geom.coordinates]:[]);
-    const keep = lines.filter(ln=>{ if(ln.length<2) return false; const mid=ln[ln.length>>1]; return !nearDrawn(mid, dpts); });
-    if(!keep.length) return;
-    const label=undrawn.map(r=>r.name).join(', '); const rows=undrawn.map(r=>r.idx);
-    keep.forEach(ln=> out.push({ type:'Feature', geometry:{type:'LineString',coordinates:ln}, properties:{ n:'__extra__', extra:true, label:label, rows:rows } }));
+  const src=window.RGCT_2016_TRACES;
+  if(!src || !Array.isArray(src.features)){
+    console.warn('RGCT_2016_TRACES is missing');
+    return;
+  }
+  const known=new Set(P.map(p=>p.id)), seenIds=new Set(), rejected=[];
+  const feats=src.features.filter((f,i)=>{
+    const pr=f.properties||{}, ids=traceCpids(f);
+    const geomOk=['LineString','MultiLineString'].includes(f.geometry?.type) && lineParts(f.geometry).some(line=>line.length>=2);
+    const cpidOk=ids.length>0 && ids.every(id=>known.has(id));
+    const stableId=String(f.id ?? pr.trace_id ?? pr.cpid ?? '');
+    const duplicate=!stableId || seenIds.has(stableId);
+    if(stableId) seenIds.add(stableId);
+    if(!geomOk || !cpidOk || duplicate) rejected.push({i,geomOk,cpidOk,duplicate});
+    return geomOk && cpidOk && !duplicate;
   });
-  return out;
+  if(rejected.length) console.warn('Rejected RGCT trace features',rejected);
+  let seq=0;
+  traceLayer=L.geoJSON({type:'FeatureCollection',features:feats},{
+    renderer:L.canvas({pane:'nmPane',tolerance:5}), pane:'nmPane',
+    style:f=>({ color:'#12489e', weight:2.6, opacity:0.95, lineCap:'round',
+      dashArray:f.properties?.confidence==='low'?'5 4':null }),
+    onEachFeature:(f,l)=>{
+      const pr=f.properties||{}, cpids=traceCpids(f), pid=cpids[0];
+      const rows=traceRows(f), names=[...new Set(rows.map(i=>ROWS[i]?.name).filter(Boolean))];
+      const candidates=Array.isArray(pr.alternative_cpids)?pr.alternative_cpids
+        :(Array.isArray(pr.candidate_cpids)?pr.candidate_cpids:[]);
+      const notes=Array.isArray(pr.ambiguity_notes)?pr.ambiguity_notes:[];
+      l._rows=rows; l._cpids=cpids;
+      l._gid=String(f.id ?? pr.trace_id ?? pid ?? `trace-${seq++}`);
+      const length=(Number.isFinite(pr.extracted_km)&&Number.isFinite(pr.expected_km))
+        ? `${pr.extracted_km.toFixed(1)} km mapped · ${pr.expected_km.toFixed(1)} km reported` : '';
+      const detail=[length,`${String(pr.confidence||'unclassified').replaceAll('_',' ')} assignment`].filter(Boolean).join(' · ');
+      const candidateText=candidates.length?`Candidate boundary assignments: ${candidates.join(', ')}`:'';
+      l.bindPopup(
+        `<div class="pp-name">2016 occupied reaches</div>`+
+        `<div class="pp-id">${_esc(cpids.join(' · '))}</div>`+
+        `<div class="pp-meta">${_esc(names.join(', ')||'Population network')}</div>`+
+        `<div class="pp-meta">${_esc(detail)}</div>`+
+        `<div class="pp-approx">${_esc(pr.provenance||'2016 GeoPDF reconstruction')}</div>`+
+        (candidateText?`<div class="pp-approx">${_esc(candidateText)}</div>`:'')+
+        (notes.length?`<div class="pp-approx">${_esc(notes.join(' · '))}</div>`:''),
+        {maxWidth:320}
+      );
+      l.on('click',()=>{
+        hiGid=l._gid;
+        if(pid) selectPop(pid);
+        updateTraces(lastShown||new Set(ROWS.map(r=>r.idx)));
+      });
+    }
+  }).addTo(group);
+  lmap.attributionControl.addAttribution('2016 RGCT reaches: Bakevich, Paggen &amp; Felt (2019), reconstructed from Appendix A GeoPDF');
 }
 function traceColor(l){
   if(colorMode!=='traces') return '#12489e';
@@ -696,10 +593,9 @@ function traceColor(l){
 function updateTraces(shown){
   lastShown=shown;
   const cw = colorMode==='traces' ? 3.6 : 2.6;
-  if(casingLayer) casingLayer.eachLayer(l=>{ const on=(l._rows||[]).some(i=>shown.has(i)); const hi=hiGid!==null&&l._gid===hiGid;
-    l.setStyle({ color: hi?'#ff3d00':'#12261b', weight: hi?cw+5.5:cw+2.4, opacity: on?(hi?1:0.55):(hi?0.6:0.03) }); });
   if(traceLayer) traceLayer.eachLayer(l=>{ const on=(l._rows||[]).some(i=>shown.has(i)); const hi=hiGid!==null&&l._gid===hiGid;
-    l.setStyle({ color:traceColor(l), weight: hi?cw+2:cw, opacity: on?0.98:(hi?0.7:0.05) }); });
+    l.options.interactive=on||hi;
+    l.setStyle({ color:hi?'#ff3d00':traceColor(l), weight:hi?cw+2:cw, opacity:on?0.98:(hi?0.7:0.05) }); });
 }
 function applyColorMode(){
   if(!lmap) return;
@@ -712,14 +608,14 @@ function applyColorMode(){
 function nmPopup(p){
   const g=(...keys)=>{ for(const k of keys){ if(p[k]!=null && p[k]!=='') return p[k]; } return ''; };
   const name=g('Water_Name','WATER_NAME','NAME')||'Special Trout Water';
-  const info=g('Info','INFO'); const miles=g('Miles','MILES');
-  const trout=g('Trout_present','Trout_Present','TROUT_PRES','Trout');
-  const des=g('Designation','DESIGNATIO'); const reg=g('Pro_Regulations','Regulations','PRO_REGULA');
-  return `<div class="pp-name">${name}</div>`
-    + (info?`<div class="pp-meta">${info}</div>`:'')
-    + ((miles!==''||trout)?`<div class="pp-meta">${miles!==''?miles+' mi':''}${(miles!==''&&trout)?' · ':''}${trout||''}</div>`:'')
-    + (des?`<div class="pp-meta"><b>${des}</b></div>`:'')
-    + (reg?`<div class="pp-approx">${reg}</div>`:'');
+  const info=g('Info','INFO'); const miles=g('STW_miles','Miles','MILES');
+  const trout=g('Trout_pres','Trout_present','Trout_Present','TROUT_PRES','Trout');
+  const des=g('Designatio','Designation','DESIGNATIO'); const reg=g('Pro_Reg','Pro_Regulations','Regulations','PRO_REGULA');
+  return `<div class="pp-name">${_esc(name)}</div>`
+    + (info?`<div class="pp-meta">${_esc(info)}</div>`:'')
+    + ((miles!==''||trout)?`<div class="pp-meta">${miles!==''?_esc(miles)+' mi':''}${(miles!==''&&trout)?' · ':''}${_esc(trout||'')}</div>`:'')
+    + (des?`<div class="pp-meta"><b>${_esc(des)}</b></div>`:'')
+    + (reg?`<div class="pp-approx">${_esc(reg)}</div>`:'');
 }
 function initMap(){
   if(lmap) return;
@@ -738,102 +634,170 @@ function initMap(){
   (defBase || topo).addTo(lmap);
 
   // Stream overlays, drawn in a pane beneath the markers
+  lmap.createPane('nmComparePane'); lmap.getPane('nmComparePane').style.zIndex = 340;
   lmap.createPane('nmPane'); lmap.getPane('nmPane').style.zIndex = 350;
-  rgctTraces = L.layerGroup().addTo(lmap);   // Overlay 1: the populations' creeks — NHD centrelines + occupied-reach forks — on by default
-  const nmStreams = L.layerGroup();                // Overlay 2: NM special waters (NMDGF) — off by default
+  rgctTraces = L.layerGroup().addTo(lmap);   // Overlay 1: reconstructed 2016 occupied reaches — on by default
+  const nmStreams = L.layerGroup();          // Overlay 2: current NM special waters (NMDGF) — off by default
   L.control.layers(bases,
-    { 'RGCT stream traces': rgctTraces, 'NM Special Trout Waters (NMDGF)': nmStreams },
+    { '2016 occupied RGCT reaches': rgctTraces, 'Current NM Special Trout Waters (NMDGF)': nmStreams },
     { position:'topright', collapsed:false }).addTo(lmap);
   loadRgctTraces(rgctTraces);
-  // clicking a creek highlights the whole stream; closing its popup clears the highlight
-  // (deferred check so switching straight from one creek to another keeps the new one lit)
+  // Clicking a reach highlights its population network; closing the popup clears it.
+  // The deferred check keeps a new highlight when switching directly between reaches.
   let popupOpen=false;
   lmap.on('popupopen',()=>{ popupOpen=true; });
   lmap.on('popupclose',()=>{ popupOpen=false; setTimeout(()=>{ if(!popupOpen && hiGid!==null){ hiGid=null; if(lastShown) updateTraces(lastShown); } },40); });
-  fetch('https://services2.arcgis.com/CjbW1bVhK4dB3WOa/arcgis/rest/services/Fishing_Waters_Map/FeatureServer/6/query?where=1%3D1&outFields=*&outSR=4326&f=geojson')
-    .then(r=>r.json()).then(gj=>{
-      L.geoJSON(gj, { pane:'nmPane',
+  fetch('https://services2.arcgis.com/CjbW1bVhK4dB3WOa/ArcGIS/rest/services/Fishing_Waters_Map_WFL1/FeatureServer/4/query?where=1%3D1&outFields=Water_Name,Info,STW_miles,Trout_pres,Designatio,Pro_Reg&outSR=4326&f=geojson')
+    .then(r=>{ if(!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(gj=>{
+      if(!Array.isArray(gj.features)) throw new Error(gj.error?.message||'invalid GeoJSON response');
+      L.geoJSON(gj, { pane:'nmComparePane',
         style:{ color:'#c0161f', weight:1.4, fillColor:'#e5352b', fillOpacity:0.32 },
         onEachFeature:(f,layer)=> layer.bindPopup(nmPopup(f.properties||{}), {maxWidth:260}) }).addTo(nmStreams);
       lmap.attributionControl.addAttribution('Special Trout Waters © NM Dept. Game &amp; Fish');
-      // Gap-fill: creeks NMDGF has but NHD doesn't name → borrow NMDGF geometry into the RGCT traces
-      const nameRows={}; ROWS.forEach(r=>{ (nameRows[_norm(r.name)]=nameRows[_norm(r.name)]||[]).push(r); });
-      const ALIASES={ 'gavilan canyon':'gavilan creek', 'canada tio grande':'tio grande', 'rio del las vacas':'rio de las vacas' };
-      const extra=[];
-      (gj.features||[]).forEach(f=>{
-        const p=f.properties||{}; let wn=_norm(p.Water_Name||p.WATER_NAME||p.NAME);
-        let rows=nameRows[wn];
-        if(!rows && ALIASES[wn]){ wn=ALIASES[wn]; rows=nameRows[wn]; }
-        if(!rows) return;
-        if(nhdNames && nhdNames.has(wn)) return;
-        const gl=polyToLine(f.geometry); if(!gl) return;
-        const cc=gl.type==='LineString'?gl.coordinates:(gl.type==='MultiLineString'?[].concat.apply([],gl.coordinates):[]);
-        if(!cc.length) return;
-        const s=[cc[0], cc[cc.length>>1], cc[cc.length-1]];
-        let near=rows.filter(r=>{ const a=COORD[r.pid]; if(!a) return false; return s.some(v=>Math.abs(v[1]-a[0])<0.06 && Math.abs(v[0]-a[1])<0.06); });
-        if(!near.length) near=rows;
-        extra.push({ type:'Feature', geometry:gl, properties:{ n:p.Water_Name||'Stream', rows:near.map(r=>r.idx) } });
-      });
-      if(extra.length && traceLayer && casingLayer){
-        const efc={ type:'FeatureCollection', features:extra };
-        casingLayer.addData(efc); traceLayer.addData(efc); updateMarkers();
-      }
-    }).catch(()=>{});
+    }).catch(err=>console.warn('NMDGF Special Trout Waters overlay failed',err));
   const lg = L.control({position:'bottomleft'}); lg.onAdd=function(){ const d=L.DomUtil.create('div','map-legend'); d.innerHTML=legendHTML(); L.DomEvent.disableClickPropagation(d); return d; }; lg.addTo(lmap);
   const lg2 = L.control({position:'bottomleft'}); lg2.onAdd=function(){ const d=L.DomUtil.create('div','map-legend'); d.innerHTML=markerLegendHTML(); L.DomEvent.disableClickPropagation(d); return d; }; lg2.addTo(lmap);
   buildMarkers();
 }
-/* one marker per STREAM (row): each snapped to its own NHD trace, else offset near the population point */
-const SCOORD={}, SNAPPED=new Set(), FADED=new Set();
+/* One marker per stream row. Occupied geometry comes only from the 2016 trace
+   asset; same-name NHD is used solely to choose/corroborate a point on it. */
+const SCOORD={}, SNAPPED=new Set(), STREAM_MATCHED=new Set(), FADED=new Set(), MATCH_KM={};
 function _norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'').trim(); }
 function _nhdByName(){
   const T=window.NHD_TRACES, byName={}; if(!T||!T.features) return byName;
   T.features.forEach(f=>{ const nm=_norm(f.properties&&f.properties.n); if(!nm) return; const g=f.geometry; if(!g) return;
-    const lines=g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[]);
+    const lines=(g.type==='LineString'?[g.coordinates]:(g.type==='MultiLineString'?g.coordinates:[])).filter(line=>line.length>=2);
     (byName[nm]=byName[nm]||[]).push(...lines); });
   return byName;
 }
-function computeStreamCoords(){
-  const byName=_nhdByName(), perPop={};
-  ROWS.forEach(r=>{
-    const anchor=COORD[r.pid]; if(!anchor){ SCOORD[r.idx]=null; return; }
-    let coord=null; const lines=byName[_norm(r.name)];
-    if(lines){ let best=null,bestD=Infinity;
-      lines.forEach(line=>line.forEach(v=>{ const a=v[1]-anchor[0], b=v[0]-anchor[1], d=a*a+b*b; if(d<bestD){bestD=d;best=v;} }));
-      if(best && bestD < 0.08*0.08){ coord=[best[1],best[0]]; SNAPPED.add(r.idx); }
+function nearestOnLines(target,lines){
+  const lat0=target[0], lon0=target[1], cos=Math.cos(lat0*Math.PI/180);
+  let ll=null, best=Infinity;
+  lines.forEach(line=>{
+    for(let i=1;i<line.length;i++){
+      const a=line[i-1], b=line[i];
+      const ax=(a[0]-lon0)*cos, ay=a[1]-lat0;
+      const bx=(b[0]-lon0)*cos, by=b[1]-lat0;
+      const dx=bx-ax, dy=by-ay, den=dx*dx+dy*dy;
+      const t=den?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/den)):0;
+      const x=ax+t*dx, y=ay+t*dy, d=x*x+y*y;
+      if(d<best){ best=d; ll=[lat0+y,lon0+x/cos]; }
     }
-    if(!coord){ const k=(perPop[r.pid]||0); perPop[r.pid]=k+1;
-      const ang=k*2.39963, rr=0.0035*(1+k*0.55);
-      coord=[anchor[0]+Math.sin(ang)*rr, anchor[1]+Math.cos(ang)*rr]; }
-    SCOORD[r.idx]=coord;
-    if(APPROX.has(r.pid) && !SNAPPED.has(r.idx)) FADED.add(r.idx);
+  });
+  return ll?{ll,km:Math.sqrt(best)*111.32}:null;
+}
+const LINE_BOUNDS_CACHE=new WeakMap(), LINES_BOUNDS_CACHE=new WeakMap();
+function lineBounds(line){
+  const cached=LINE_BOUNDS_CACHE.get(line); if(cached) return cached;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  line.forEach(v=>{ if(v[0]<minX)minX=v[0]; if(v[0]>maxX)maxX=v[0]; if(v[1]<minY)minY=v[1]; if(v[1]>maxY)maxY=v[1]; });
+  const bounds=[minX,minY,maxX,maxY]; LINE_BOUNDS_CACHE.set(line,bounds); return bounds;
+}
+function linesBounds(lines){
+  const cached=LINES_BOUNDS_CACHE.get(lines); if(cached) return cached;
+  const out=[Infinity,Infinity,-Infinity,-Infinity];
+  lines.forEach(line=>{ const b=lineBounds(line); if(b[0]<out[0])out[0]=b[0]; if(b[1]<out[1])out[1]=b[1]; if(b[2]>out[2])out[2]=b[2]; if(b[3]>out[3])out[3]=b[3]; });
+  LINES_BOUNDS_CACHE.set(lines,out); return out;
+}
+function boundsGapKm(a,b){
+  const dx=a[2]<b[0]?b[0]-a[2]:(b[2]<a[0]?a[0]-b[2]:0);
+  const dy=a[3]<b[1]?b[1]-a[3]:(b[3]<a[1]?a[1]-b[3]:0);
+  const lat=(Math.max(a[1],b[1])+Math.min(a[3],b[3]))/2*Math.PI/180;
+  return Math.hypot(dx*Math.cos(lat),dy)*111.32;
+}
+function nearestBetweenLines(sourceLines,targetLines,maxKm=Infinity){
+  const targetBounds=linesBounds(targetLines);
+  const nearby=Number.isFinite(maxKm)
+    ? sourceLines.filter(line=>boundsGapKm(lineBounds(line),targetBounds)<=maxKm)
+    : sourceLines;
+  if(!nearby.length) return null;
+  let best=null;
+  nearby.forEach(line=>line.forEach(v=>{
+    const hit=nearestOnLines([v[1],v[0]],targetLines);
+    if(hit&&(!best||hit.km<best.km)) best=hit;
+  }));
+  targetLines.forEach(line=>line.forEach(v=>{
+    const hit=nearestOnLines([v[1],v[0]],nearby);
+    if(hit&&(!best||hit.km<best.km)) best={ll:[v[1],v[0]],km:hit.km};
+  }));
+  return best;
+}
+function pointAlongLines(lines,fraction){
+  const segs=[]; let total=0;
+  lines.forEach(line=>{ for(let i=1;i<line.length;i++){
+    const a=line[i-1], b=line[i], lat=(a[1]+b[1])/2*Math.PI/180;
+    const dx=(b[0]-a[0])*Math.cos(lat), dy=b[1]-a[1], len=Math.hypot(dx,dy);
+    if(len){ segs.push({a,b,len}); total+=len; }
+  }});
+  if(!total) return null;
+  let at=Math.max(0,Math.min(1,fraction))*total;
+  for(const seg of segs){
+    if(at<=seg.len){ const t=at/seg.len; return [seg.a[1]+(seg.b[1]-seg.a[1])*t,seg.a[0]+(seg.b[0]-seg.a[0])*t]; }
+    at-=seg.len;
+  }
+  const end=segs[segs.length-1].b; return [end[1],end[0]];
+}
+function computeStreamCoords(){
+  Object.keys(SCOORD).forEach(k=>delete SCOORD[k]); Object.keys(MATCH_KM).forEach(k=>delete MATCH_KM[k]);
+  SNAPPED.clear(); STREAM_MATCHED.clear(); FADED.clear();
+  const byName=_nhdByName(), perPop={}, popCount={}, matchCache={}, groups={};
+  ROWS.forEach(r=>(groups[r.pid+'|'+_norm(r.name)] ||= []).push(r));
+  Object.values(groups).forEach(rows=>popCount[rows[0].pid]=(popCount[rows[0].pid]||0)+1);
+  Object.values(groups).forEach(rows=>{
+    const r=rows[0];
+    const traceLines=TRACE_LINES_BY_PID[r.pid]||[], namedLines=byName[_norm(r.name)]||[];
+    let coord=null;
+    if(traceLines.length&&namedLines.length){
+      const key=r.pid+'|'+_norm(r.name);
+      const match=key in matchCache?matchCache[key]:(matchCache[key]=nearestBetweenLines(namedLines,traceLines,1.0));
+      if(match&&match.km<=1.0){
+        coord=match.ll;
+        rows.forEach(item=>{ STREAM_MATCHED.add(item.idx); MATCH_KM[item.idx]=match.km; });
+      }
+    }
+    if(!coord&&traceLines.length){
+      const k=perPop[r.pid]||0; perPop[r.pid]=k+1;
+      coord=pointAlongLines(traceLines,(k+1)/(popCount[r.pid]+1));
+    }
+    rows.forEach(item=>{
+      if(coord) SNAPPED.add(item.idx);
+      SCOORD[item.idx]=coord;
+      if(!STREAM_MATCHED.has(item.idx)) FADED.add(item.idx);
+    });
   });
 }
-function streamPopupHTML(r){
+function streamPopupHTML(rows){
+  const r=rows[0];
+  const match=MATCH_KM[r.idx], matchLabel=Number.isFinite(match)?(match<1?`${Math.round(match*1000)} m`:`${match.toFixed(1)} km`):'unknown distance';
   return `<div class="pp-name">${r.name}</div>`
     +`<div class="pp-id">${r.pid} · ${r.hucName}</div>`
-    +`<div class="pp-meta">${r.km.toFixed(1)} km · ${DENS[r.dens]} fish/mi · ${r.hab} habitat · ${WID[r.wid]} · ${r.nn==='None'?'no non-natives':r.nn}</div>`
+    +rows.map(item=>`<div class="pp-meta"><b>${item.fishId}</b> · ${item.km.toFixed(1)} km · ${DENS[item.dens]} fish/mi · ${item.hab} habitat · ${WID[item.wid]} · ${item.nn==='None'?'no non-natives':item.nn}</div>`).join('')
     +`<div class="pp-meta">${r.cls==='Core'?'Core':'Conservation'} pop. · persistence ${pct(r.pcur)}</div>`
-    +(SNAPPED.has(r.idx)?'<div class="pp-approx">✓ on its NHD stream trace</div>':(FADED.has(r.idx)?'<div class="pp-approx">≈ approximate location</div>':''));
+    +(STREAM_MATCHED.has(r.idx)?`<div class="pp-approx">✓ on its 2016 occupied-reach trace · same-name NHD within ${matchLabel}</div>`
+      :(SNAPPED.has(r.idx)?'<div class="pp-approx">≈ population-level position on its 2016 occupied-reach trace</div>'
+      :'<div class="pp-approx">≈ fallback location; no reconstructed trace available</div>'));
 }
 function buildMarkers(){
   computeStreamCoords();
-  markerGroup = L.layerGroup();
-  ROWS.forEach(r=>{
-    const ll=SCOORD[r.idx]; if(!ll) return; const faded=FADED.has(r.idx);
+  markerGroup = L.layerGroup(); const groups={};
+  ROWS.forEach(r=>(groups[r.pid+'|'+_norm(r.name)] ||= []).push(r));
+  Object.values(groups).forEach(rows=>{
+    const r=rows[0],ll=SCOORD[r.idx]; if(!ll) return; const faded=FADED.has(r.idx);
+    const density=P.find(pop=>pop.id===r.pid)?.maxDens ?? Math.max(...rows.map(item=>item.dens));
     const m=L.circleMarker(ll,{ radius:5, color:getCss('--border'), weight:1.8,
-      fillColor:densColor(r.dens), fillOpacity:faded?0.5:0.92, dashArray:faded?'2 3':null });
-    m.bindPopup(streamPopupHTML(r));
+      fillColor:densColor(density), fillOpacity:faded?0.5:0.92, dashArray:faded?'2 3':null });
+    m._rows=rows.map(item=>item.idx); m._faded=faded;
+    m.bindPopup(streamPopupHTML(rows));
     m.on('click',()=>selectPop(r.pid));
-    markers[r.idx]=m; markerGroup.addLayer(m);
+    rows.forEach(item=>markers[item.idx]=m); markerGroup.addLayer(m);
   });
   markerGroup.addTo(lmap);
 }
 function updateMarkers(){
   if(!lmap) return;
   const shown=new Set(currentFilter().map(r=>r.idx));
-  ROWS.forEach(r=>{ const m=markers[r.idx]; if(!m) return; const on=shown.has(r.idx);
-    m.setStyle({ fillOpacity: on ? (FADED.has(r.idx)?0.55:0.92) : 0.08, opacity: on?1:0.12 }); });
+  if(markerGroup) markerGroup.eachLayer(m=>{ const on=(m._rows||[]).some(i=>shown.has(i));
+    m.setStyle({ fillOpacity:on?(m._faded?0.55:0.92):0.08, opacity:on?1:0.12 }); });
   updateTraces(shown);
   updateFavStat();
 }
@@ -859,14 +823,17 @@ function renderInfo(pid){
   const p=P.find(x=>x.id===pid), card=document.getElementById('infoCard');
   if(!p){ card.innerHTML=`<div class="info-empty">Click a population on the map to see its detail.</div>`; return; }
   const times=[['Now',p.p[0]],['2040s',p.p[1]],['2080s',p.p[2]]];
+  const tm=TRACE_FEATURE_BY_PID[pid]?.properties;
+  const traceSummary=tm?`${Number(tm.extracted_km).toFixed(1)} km mapped · ${String(tm.confidence||'unclassified')} assignment`:'not available';
   card.innerHTML=`
    <div class="info-head"><div class="pid2">${p.id}</div><h3>${p.hucName} · ${p.id.slice(-5)}</h3>
      <div class="metatags"><span class="chip ${p.cls==='Core'?'core':'cons'}">${p.cls==='Core'?'Core (≥99%)':'Conservation'}</span><span class="chip" style="background:var(--card)">${p.gmuName}</span></div></div>
    <div class="info-body">
      <dl class="kv">
-       <dt>Occupied length</dt><dd>${p.km.toFixed(1)} km</dd><dt>Segments</dt><dd>${p.s.length}</dd>
+       <dt>Occupied length</dt><dd>${p.km.toFixed(1)} km</dd><dt>Stream records</dt><dd>${p.s.length}</dd>
        <dt>Connectivity</dt><dd>${p.conn}</dd><dt>Disease risk</dt><dd>${p.dis}</dd>
-       <dt>Hybridization</dt><dd>${p.hyb}</dd><dt>Non-native fish</dt><dd>${p.hasNN?'<span class="nn-yes">Present</span>':'<span class="nn-no">Absent</span>'}</dd></dl>
+       <dt>Hybridization</dt><dd>${p.hyb}</dd><dt>Non-native fish</dt><dd>${p.hasNN?'<span class="nn-yes">Present</span>':'<span class="nn-no">Absent</span>'}</dd>
+       <dt>2016 trace</dt><dd>${traceSummary}</dd><dt>Trace source</dt><dd>Appendix A GeoPDF</dd></dl>
      <div class="persist-track">${times.map(([lab,v])=>`<div class="prow"><span class="plab">${lab}</span><span class="pbar"><span style="width:${Math.max(2,v*100)}%;background:${persistColor(v)}"></span></span><span class="pval">${pct(v)}</span></div>`).join('')}</div>
      <div class="info-streams"><h4>Occupied streams</h4>${p.s.map(st=>`<div class="strow"><span class="sn">${st[0]}</span><span class="sk">${st[2].toFixed(1)} km</span><span class="sd">${genLabel(st[4])} · ${DENS[st[5]]} fish/mi · ${st[6]} habitat · ${WID[st[7]]} · ${st[8]==='None'?'no non-natives':st[8]}</span></div>`).join('')}</div>
    </div>`;
@@ -892,7 +859,7 @@ expandBtn.onclick=()=>{
 const styleBtn=document.getElementById('styleBtn');
 styleBtn.onclick=()=>{
   colorMode = colorMode==='dots' ? 'traces' : 'dots';
-  styleBtn.textContent = colorMode==='dots' ? '〰 Colour the streams' : '◉ Show dots';
+  styleBtn.textContent = colorMode==='dots' ? '〰 Colour reaches' : '◉ Show dots';
   styleBtn.classList.toggle('active', colorMode==='traces');
   applyColorMode();
 };
